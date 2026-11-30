@@ -1,0 +1,3374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>SHREE NATH ENGINEERING - Delivery Challan System (Cloud Sync)</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- FontAwesome Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  
+  <style>
+    body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; }
+    .sidebar { min-height: 100vh; background: #1e293b; color: #fff; }
+    .sidebar .nav-link { color: #94a3b8; font-weight: 500; margin-bottom: 0.2rem; }
+    .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background: #334155; border-radius: 6px; }
+    .card { border: none; border-radius: 10px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+    .status-badge { font-size: 0.8rem; padding: 0.35em 0.65em; border-radius: 50rem; }
+    #reader, #reader-supervisor { width: 100%; border-radius: 8px; overflow: hidden; }
+
+    .mobile-header { display: none; background: #1e293b; color: #fff; padding: 12px 16px; align-items: center; justify-content: space-between; }
+    
+    @media (max-width: 767.98px) {
+      .mobile-header { display: flex; }
+      .sidebar { min-height: auto; padding: 1rem !important; }
+      #sidebar-wrapper { display: none; }
+      #sidebar-wrapper.show-mobile { display: block; }
+      input, select, textarea, button { font-size: 16px !important; }
+      .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    }
+
+    /* Attractive Industrial Login Modal Styling */
+    .login-modal-backdrop-custom {
+      background: linear-gradient(rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.92)), url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&crop=w=1200&q=80') !important;
+      background-size: cover !important;
+      background-position: center !important;
+    }
+    .login-modal-content {
+      background: rgba(30, 41, 59, 0.96);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+    }
+    .login-header-brand {
+      text-align: center;
+      padding: 26px 20px 18px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(15, 23, 42, 0.75);
+    }
+    .login-logo-img {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
+    }
+    .login-modal-content .form-label {
+      color: #cbd5e1;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+    .login-modal-content .form-control, .login-modal-content .form-select {
+      background-color: rgba(15, 23, 42, 0.85);
+      border: 1px solid #475569;
+      color: #fff;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .login-modal-content .form-control:focus, .login-modal-content .form-select:focus {
+      background-color: rgba(15, 23, 42, 1);
+      border-color: #3b82f6;
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+    .login-modal-content .form-select option {
+      background-color: #1e293b;
+      color: #fff;
+    }
+
+    .excel-template {
+      border: 2px solid #000; padding: 12px; background: #fff; color: #000; font-size: 10.5px;
+      box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;
+      width: 100%; max-width: 210mm; height: 270mm; margin: 0 auto;
+    }
+    .excel-header { border-bottom: 2px solid #000; margin-bottom: 6px; padding-bottom: 5px; display: flex; align-items: center; justify-content: space-between; }
+    .excel-header-logo { width: 76px; height: auto; max-height: 66px; object-fit: contain; }
+    .excel-header-text { flex: 1; text-align: center; padding-right: 10px; }
+    .excel-header h3 { font-weight: bold; margin: 0; font-size: 17px; text-transform: uppercase; }
+    .excel-header p { margin: 1px 0; font-size: 9.5px; }
+    .title-banner { border-top: 2px solid #000; border-bottom: 2px solid #000; text-align: center; font-weight: bold; padding: 3px 0; margin-bottom: 6px; background: #f0f0f0; font-size: 11.5px; }
+    .excel-meta-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; table-layout: fixed; }
+    .excel-meta-table td { border: 1px solid #000; padding: 3px 5px; word-wrap: break-word; overflow: hidden; }
+    .table-container { flex: 1 1 auto; display: flex; flex-direction: column; margin-bottom: 6px; }
+    .excel-items-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+    .excel-items-table th, .excel-items-table td { border: 1px solid #000; padding: 1px 4px; word-wrap: break-word; overflow: hidden; line-height: 1.2; }
+    .excel-items-table th { background-color: #f2f2f2; text-align: center; font-weight: bold; font-size: 9.5px; height: 22px; }
+    .excel-items-table tbody tr { height: calc((100% - 22px) / 20); }
+    .excel-footer-section { margin-top: auto; padding-top: 4px; }
+    .excel-sign-row { margin-top: 8px; text-align: center; font-weight: bold; font-size: 10.5px; }
+
+    /* QR Code Sticker Grid & Card Styling (2x6 Grid = 12 per page) */
+    .qrcodes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, var(--sticker-w, 99mm));
+      grid-auto-rows: var(--sticker-h, 45mm);
+      gap: var(--grid-gap, 2mm);
+      margin: 0 auto;
+      width: 210mm;
+      height: 297mm;
+      box-sizing: border-box;
+      padding-top: var(--top-margin, 8mm);
+      padding-left: var(--left-margin, 5mm);
+      page-break-after: always;
+      break-after: page;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .qrcodes-grid:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .label-card {
+      width: var(--sticker-w, 99mm);
+      height: var(--sticker-h, 45mm);
+      box-sizing: border-box;
+      padding: 3mm 4mm;
+      border: 1px dashed #bbb;
+      background: #fff;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .label-card.skip-slot {
+      border: 1px dashed #d1d5db;
+      background: #f8fafc;
+      opacity: 0.55;
+      justify-content: center;
+      color: #64748b;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .label-card .label-details {
+      text-align: left;
+      flex: 1;
+      padding-right: 5px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .label-card .label-desc {
+      font-weight: 800;
+      font-size: 12px;
+      line-height: 1.2;
+      max-height: 2.4em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #000;
+      margin-bottom: 2px;
+    }
+    .label-card .label-meta {
+      font-size: 10.5px;
+      line-height: 1.3;
+      color: #111;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .label-card .qr-container {
+      width: var(--qr-size, 35mm);
+      height: var(--qr-size, 35mm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .label-card .qr-container canvas {
+      display: none !important;
+    }
+    .label-card .qr-container img {
+      display: block !important;
+      width: var(--qr-size, 35mm) !important;
+      height: var(--qr-size, 35mm) !important;
+      object-fit: contain;
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body * { visibility: hidden !important; }
+      html, body {
+        width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+      }
+
+      body.mode-challan-only {
+        height: 297mm !important;
+        overflow: hidden !important;
+      }
+      body.mode-challan-only #printable-dc-section,
+      body.mode-challan-only #printable-dc-section * {
+        visibility: visible !important;
+      }
+      body.mode-challan-only #printable-dc-section {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 5mm !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      body.mode-challan-only .excel-template {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 280mm !important;
+        border: 2px solid #000 !important;
+        padding: 5mm !important;
+        margin: 0 auto !important;
+        box-sizing: border-box !important;
+      }
+      body.mode-challan-only .screen-only { display: none !important; }
+
+      body.mode-qrcodes-only {
+        height: auto !important;
+        overflow: visible !important;
+      }
+      body.mode-qrcodes-only #printable-qrcodes-section,
+      body.mode-qrcodes-only #printable-qrcodes-section * {
+        visibility: visible !important;
+      }
+      body.mode-qrcodes-only .label-card.skip-slot,
+      body.mode-qrcodes-only .label-card.skip-slot * {
+        visibility: hidden !important;
+        border-color: transparent !important;
+        background: transparent !important;
+      }
+      body.mode-qrcodes-only #printable-qrcodes-section {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 210mm !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+      }
+      body.mode-qrcodes-only .screen-only { display: none !important; }
+      body.mode-qrcodes-only .qrcodes-grid {
+        display: grid !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding-top: var(--top-margin, 8mm) !important;
+        padding-left: var(--left-margin, 5mm) !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Mobile Header Nav -->
+<div class="mobile-header">
+  <div class="fw-bold"><i class="fa-solid fa-truck-fast me-2"></i>DC Flow (Cloud)</div>
+  <button class="btn btn-outline-light btn-sm" onclick="toggleMobileMenu()"><i class="fa-solid fa-bars"></i> Menu</button>
+</div>
+
+<!-- Enhanced Security Modal (Password Automatically Identifies Role & User) -->
+<div class="modal fade login-modal-backdrop-custom" id="loginModal" data-bs-backdrop="static" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content login-modal-content">
+      <div class="login-header-brand">
+        <img src="LOGO.png" alt="Company Logo" class="login-logo-img" onerror="this.style.display='none'" />
+        <h4 class="fw-bold mb-1" style="font-size: 1.25rem; letter-spacing: 0.5px;">SHREE NATH ENGINEERING</h4>
+        <p class="text-muted small mb-0"><i class="fa-solid fa-industry me-1 text-primary"></i>SPM, Ducting, Conveyor & Automobile Fabrication</p>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label">Enter Your Password / PIN</label>
+          <input type="password" id="role-pin" class="form-control" placeholder="Enter password to identify role & user" oninput="previewPasswordIdentity()" onkeydown="if(event.key==='Enter'){authenticateUser();}" />
+          <div class="small mt-2 text-info" id="login-identity-preview">Detected Access: <span class="text-muted">Type password to detect</span></div>
+        </div>
+        <div class="mb-3" id="login-duplicate-user-box" style="display: none;">
+          <label class="form-label">Multiple Accounts Match Password — Select User</label>
+          <select id="login-duplicate-user-select" class="form-select"></select>
+        </div>
+        <div id="login-error" class="text-danger small fw-semibold text-center d-none mb-3"><i class="fa-solid fa-triangle-exclamation me-1"></i> Invalid password or disabled account! Please try again.</div>
+        <button class="btn btn-primary w-100 py-2 fw-bold shadow-sm" onclick="authenticateUser()">
+          <i class="fa-solid fa-right-to-bracket me-2"></i>Secure Log In
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid print-wrapper">
+  <div class="row">
+    <!-- Sidebar Navigation -->
+    <div class="col-md-3 col-lg-2 sidebar p-3" id="sidebar-wrapper">
+      <h4 class="text-white mb-4 d-none d-md-block"><i class="fa-solid fa-truck-fast me-2"></i>DC Flow</h4>
+      <div class="badge bg-info text-dark mb-1 w-100 py-2" id="user-role-badge">Role: Guest</div>
+      <div class="small text-light text-center mb-3" id="active-user-name-display">User: Guest</div>
+      <nav class="nav flex-column">
+        <a class="nav-link active role-sec role-superadmin" href="#" onclick="showSection('superadmin')"><i class="fa-solid fa-user-shield me-2"></i>Super Admin Panel</a>
+        <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('dashboard')"><i class="fa-solid fa-chart-line me-2"></i>Dashboard</a>
+        <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('create-challan')"><i class="fa-solid fa-file-circle-plus me-2"></i>New / Edit Challan</a>
+        <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('print-challan')"><i class="fa-solid fa-print me-2"></i>Print Delivery Challan</a>
+        <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('print-qrcodes')"><i class="fa-solid fa-qrcode me-2"></i>Print QR Codes</a>
+        <a class="nav-link role-sec role-superadmin role-admin role-dispatch" href="#" onclick="showSection('dispatch')"><i class="fa-solid fa-boxes-packing me-2"></i>Dispatch Scan</a>
+        <a class="nav-link role-sec role-superadmin role-admin role-receiver" href="#" onclick="showSection('supervisor')"><i class="fa-solid fa-clipboard-check me-2"></i>Site Supervisor</a>
+        <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('reports')"><i class="fa-solid fa-clock-rotate-left me-2"></i>Audit & Access Logs</a>
+        <a class="nav-link role-sec role-superadmin role-admin role-dispatch role-receiver" href="#" onclick="showSection('settings')"><i class="fa-solid fa-database me-2"></i>Backup & Info</a>
+      </nav>
+      <button class="btn btn-outline-light btn-sm w-100 mt-4" onclick="logout()"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</button>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="col-md-9 col-lg-10 ms-auto p-3 p-md-4">
+      
+      <!-- Sync Bar -->
+      <div class="alert alert-light border d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 p-2 mb-3 screen-only">
+        <div>
+          <span class="small text-muted"><i class="fa-solid fa-cloud me-1"></i>Cloud Sync Status: <strong id="sync-status">Checking...</strong></span>
+          <span class="small text-muted ms-3 d-none role-sec role-superadmin">Last Sync: <strong id="sa-last-sync-time">-</strong></span>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-primary d-none role-sec role-superadmin" onclick="forceCloudPushNow()"><i class="fa-solid fa-cloud-arrow-up me-1"></i>Force Push</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="fetchCloudData()"><i class="fa-solid fa-arrows-rotate me-1"></i>Pull from Cloud</button>
+        </div>
+      </div>
+
+      <!-- WhatsApp Notification Alert Banner (Per-User & Super Admin +917030907508) -->
+      <div id="whatsapp-alert-banner" class="alert alert-success border-success d-none screen-only mb-3" role="alert">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+          <div>
+            <div class="fw-bold"><i class="fa-brands fa-whatsapp me-2 fs-5"></i><span id="wa-alert-title">WhatsApp Notification Ready</span></div>
+            <div class="small mt-1" id="wa-alert-summary"></div>
+          </div>
+          <div class="d-flex flex-wrap gap-2" id="wa-alert-actions"></div>
+        </div>
+      </div>
+
+      <!-- 0. SUPER ADMIN CONTROL PANEL -->
+      <div id="section-superadmin" class="content-section d-none">
+        <h3 class="mb-4"><i class="fa-solid fa-user-shield me-2 text-primary"></i>Super Admin Control Center</h3>
+
+        <!-- User & Password Management -->
+        <div class="card p-4 mb-4 border-primary">
+          <h5 class="text-primary mb-3"><i class="fa-solid fa-users-gear me-2"></i>Create & Manage Named Users (Mandatory Mobile & Password)</h5>
+          <p class="text-muted small">Default Super Admin: <strong>Piyush Ganore</strong> (PIN: <code>15689</code>, WhatsApp/Mobile: <code>+917030907508</code>). Minimum 4 characters for passwords/PINs and valid mobile number required when creating a user.</p>
+          <div class="row g-3 mb-3">
+            <div class="col-md-3">
+              <label class="form-label fw-bold">User Full Name <span class="text-danger">*</span></label>
+              <input type="text" id="sa-new-user-name" class="form-control" placeholder="e.g. Rajesh Kulkarni" required />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Assigned Role <span class="text-danger">*</span></label>
+              <select id="sa-new-user-role" class="form-select">
+                <option value="admin">Admin</option>
+                <option value="dispatch">Dispatch</option>
+                <option value="receiver">Receiver</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Mobile / WhatsApp No. <span class="text-danger">*</span></label>
+              <input type="tel" id="sa-new-user-mobile" class="form-control" placeholder="+919876543210" required />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Password / PIN <span class="text-danger">*</span></label>
+              <input type="text" id="sa-new-user-password" class="form-control" placeholder="Min 4 chars" required />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+              <button class="btn btn-primary w-100" onclick="createNamedUser()"><i class="fa-solid fa-user-plus me-1"></i>Create User</button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle bg-white" id="sa-users-table">
+              <thead class="table-light">
+                <tr>
+                  <th>User Name</th>
+                  <th>Role</th>
+                  <th>Mobile No.</th>
+                  <th>Date of Entry</th>
+                  <th>Password / PIN</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Default Role PIN Mobile Numbers -->
+        <div class="card p-4 mb-4 border-secondary">
+          <h5 class="text-secondary mb-3"><i class="fa-solid fa-phone-volume me-2"></i>Default Role PIN Mobile Numbers (Mandatory)</h5>
+          <p class="text-muted small">Set mobile numbers for fallback default role PINs (<code>admin</code>, <code>dispatch</code>, <code>receiver</code>) and confirm Super Admin <strong>Piyush Ganore</strong> number (<code>+917030907508</code>).</p>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Super Admin (Piyush Ganore) <span class="text-danger">*</span></label>
+              <input type="tel" id="role-mobile-superadmin" class="form-control" value="+917030907508" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Default Admin (9999) <span class="text-danger">*</span></label>
+              <input type="tel" id="role-mobile-admin" class="form-control" placeholder="+91XXXXXXXXXX" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Default Dispatch (1111) <span class="text-danger">*</span></label>
+              <input type="tel" id="role-mobile-dispatch" class="form-control" placeholder="+91XXXXXXXXXX" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Default Receiver (2222) <span class="text-danger">*</span></label>
+              <input type="tel" id="role-mobile-receiver" class="form-control" placeholder="+91XXXXXXXXXX" required />
+            </div>
+            <div class="col-md-12">
+              <button class="btn btn-outline-primary" onclick="saveRoleContacts()"><i class="fa-solid fa-floppy-disk me-2"></i>Save Default Role Mobile Numbers</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Challan Status Override & Returnable Tracker -->
+        <div class="card p-4 mb-4 border-warning">
+          <h5 class="text-warning-emphasis mb-3"><i class="fa-solid fa-sliders me-2"></i>Override Challan Status & Track Returnables</h5>
+          <div class="row g-3 align-items-end mb-3">
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Select Challan</label>
+              <select id="sa-status-dc-select" class="form-select" onchange="syncSaStatusDropdown()"></select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Set Challan Status</label>
+              <select id="sa-status-select" class="form-select">
+                <option value="QR GENERATED">QR GENERATED</option>
+                <option value="IN TRANSIT">IN TRANSIT</option>
+                <option value="DELIVERED">DELIVERED</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Reason / Note (Required)</label>
+              <input type="text" id="sa-status-reason" class="form-control" placeholder="Reason for status change" />
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-warning w-100 fw-bold" onclick="superAdminUpdateChallanStatus()"><i class="fa-solid fa-check me-1"></i>Update</button>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <h6 class="fw-bold"><i class="fa-solid fa-rotate-left me-2 text-info"></i>Returnable Challans Tracker</h6>
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm align-middle bg-white" id="sa-returnable-table">
+                <thead class="table-light">
+                  <tr>
+                    <th>Challan #</th>
+                    <th>Customer</th>
+                    <th>Project</th>
+                    <th>Challan Date</th>
+                    <th>Current Status</th>
+                    <th>Return Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Access & Audit Logs Shortcut -->
+        <div class="card p-4 border-info">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+            <div>
+              <h5 class="text-info-emphasis mb-1"><i class="fa-solid fa-clipboard-list me-2"></i>HTML Access & Activity Logs</h5>
+              <p class="text-muted small mb-0">Inspect timestamps of HTML page loads, logins, logouts, status overrides, and challan changes (50 entries per page).</p>
+            </div>
+            <button class="btn btn-info text-dark fw-bold" onclick="showSection('reports')"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Open Access & Audit Logs</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. DASHBOARD -->
+      <div id="section-dashboard" class="content-section">
+        <h3 class="mb-4">Operations Dashboard</h3>
+
+        <div class="card p-3 mb-4">
+          <h5><i class="fa-solid fa-filter me-2"></i>Dashboard Selection & Filters</h5>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Select Customer</label>
+              <select id="dash-customer-select" class="form-select" onchange="handleDashCustomerSelect()">
+                <option value="">All Customers</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Select Address</label>
+              <select id="dash-address-select" class="form-select" onchange="renderDashboard()">
+                <option value="">All Addresses</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Select Project</label>
+              <select id="dash-project-select" class="form-select" onchange="renderDashboard()">
+                <option value="">All Projects</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-3 mb-4 border-warning">
+          <h5 class="text-warning-emphasis"><i class="fa-solid fa-magnifying-glass me-2"></i>Search Missing Item</h5>
+          <div class="input-group">
+            <input type="text" id="dash-missing-item-search" class="form-control" placeholder="Type Item Code, QR ID, or Description..." onkeyup="searchMissingItem()" />
+            <button class="btn btn-warning" onclick="searchMissingItem()"><i class="fa-solid fa-search me-1"></i>Find Missing Item</button>
+          </div>
+          <div id="missing-item-results" class="mt-3" style="display: none;">
+            <h6>Search Results:</h6>
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered bg-white" id="missing-items-table">
+                <thead class="table-dark">
+                  <tr>
+                    <th>QR / Item Code</th>
+                    <th>Challan #</th>
+                    <th>Customer</th>
+                    <th>Description</th>
+                    <th>Current Status</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <div class="card p-3 bg-primary text-white">
+              <h6>Total Challans</h6>
+              <h2 id="dash-total-challans">0</h2>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card p-3 bg-warning text-dark">
+              <h6>In-Transit Units</h6>
+              <h2 id="dash-intransit-units">0</h2>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card p-3 bg-success text-white">
+              <h6>Delivered Units</h6>
+              <h2 id="dash-delivered-units">0</h2>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card p-3 bg-danger text-white">
+              <h6>Pending Site Confirms</h6>
+              <h2 id="dash-pending-units">0</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5>All Generated Delivery Challans</h5>
+            <small class="text-muted"><i class="fa-solid fa-info-circle me-1"></i>Click table headers to sort ascending/descending</small>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" id="challan-summary-table">
+              <thead>
+                <tr>
+                  <th style="cursor: pointer;" onclick="sortDashboard('challanNo')">Challan # <i class="fa-solid fa-sort text-muted"></i></th>
+                  <th style="cursor: pointer;" onclick="sortDashboard('customer')">Customer <i class="fa-solid fa-sort text-muted"></i></th>
+                  <th style="cursor: pointer;" onclick="sortDashboard('projectName')">Project <i class="fa-solid fa-sort text-muted"></i></th>
+                  <th style="cursor: pointer;" onclick="sortDashboard('poNo')">PO Number <i class="fa-solid fa-sort text-muted"></i></th>
+                  <th style="cursor: pointer;" onclick="sortDashboard('totalUnits')">Total Units <i class="fa-solid fa-sort text-muted"></i></th>
+                  <th style="cursor: pointer;" onclick="sortDashboard('status')">Status <i class="fa-solid fa-sort text-muted"></i></th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. CREATE / EDIT CHALLAN -->
+      <div id="section-create-challan" class="content-section d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h3 id="form-title-text">Create Delivery Challan</h3>
+          <button class="btn btn-outline-secondary btn-sm" onclick="resetDcForm()"><i class="fa-solid fa-plus me-1"></i>New Blank Form</button>
+        </div>
+
+        <div class="card p-4 mb-4">
+          <h5 class="border-bottom pb-2 mb-3"><i class="fa-solid fa-file-invoice me-2"></i>Header Details</h5>
+          <div class="row g-3 mb-3">
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Challan #</label>
+              <input type="text" id="new-dc-no" class="form-control bg-light fw-bold text-primary" readonly />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">User Name <span class="text-danger">*</span></label>
+              <input type="text" id="new-created-by" class="form-control border-primary" placeholder="Auto-filled from login" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Type of Challan <span class="text-danger">*</span></label>
+              <select id="new-dc-type" class="form-select fw-semibold border-primary" required>
+                <option value="">SELECT</option>
+                <option value="DELIVERY CHALLAN">DELIVERY CHALLAN</option>
+                <option value="RETURNABLE CHALLAN">RETURNABLE CHALLAN</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Challan Date</label>
+              <input type="date" id="new-dc-date" class="form-control" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">PO Number</label>
+              <input type="text" id="new-po-no" class="form-control" placeholder="PO-10020" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">PO Date</label>
+              <input type="date" id="new-po-date" class="form-control" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Customer Name <span class="text-danger">*</span></label>
+              <select id="customer-select" class="form-select" onchange="handleCustomerSelect()">
+                <option value="">Select Customer...</option>
+              </select>
+            </div>
+            <div class="col-md-3" id="new-customer-box" style="display: none;">
+              <label class="form-label">New Customer Name</label>
+              <input type="text" id="new-customer-name" class="form-control" placeholder="Enter Company Name" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Project Name <span class="text-danger">*</span></label>
+              <input type="text" id="new-project-name" class="form-control border-primary" placeholder="e.g. Site Expansion" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Vehicle No. <span class="text-danger">*</span></label>
+              <input type="text" id="new-vehicle-no" class="form-control border-primary" placeholder="MH-15-AB-1234" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold text-primary">Show Total / Summary Row in DC Print <span class="text-danger">*</span></label>
+              <select id="new-show-total" class="form-select fw-semibold border-primary" required>
+                <option value="">SELECT</option>
+                <option value="YES">YES</option>
+                <option value="NO">NO</option>
+              </select>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Delivery Address <span class="text-danger">*</span></label>
+              <select id="address-select" class="form-select mb-2" onchange="handleAddressSelect()">
+                <option value="">Select Address...</option>
+              </select>
+              <textarea id="delivery-address-text" class="form-control" rows="2" placeholder="Full Address"></textarea>
+            </div>
+          </div>
+
+          <!-- Excel Upload & Line Items Header -->
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center border-bottom pb-2 mb-3 mt-3 gap-2">
+            <div>
+              <h5 class="m-0"><i class="fa-solid fa-list me-2"></i>Line Items (Max 20 Entries per Challan)</h5>
+              <span class="badge bg-secondary mt-1" id="entry-count-badge">Entries: 0 / 20</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <div class="border rounded px-2 py-1 bg-light d-flex align-items-center gap-2">
+                <span class="small fw-bold text-dark">Global Type <span class="text-danger">*</span>:</span>
+                <div class="form-check form-check-inline m-0">
+                  <input class="form-check-input" type="radio" name="globalRemarkTypeRadio" id="global-type-remark" value="Remark" onchange="onGlobalRemarkTypeChange()" />
+                  <label class="form-check-label small fw-semibold" for="global-type-remark">Remark</label>
+                </div>
+                <div class="form-check form-check-inline m-0">
+                  <input class="form-check-input" type="radio" name="globalRemarkTypeRadio" id="global-type-amount" value="Amount" onchange="onGlobalRemarkTypeChange()" />
+                  <label class="form-check-label small fw-semibold" for="global-type-amount">Amount (₹)</label>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-outline-success" onclick="downloadSampleExcel()"><i class="fa-solid fa-file-excel me-1"></i>Download Sample</button>
+              <input type="file" id="excel-file-input" class="d-none" accept=".xlsx, .xls, .csv" onchange="handleExcelUpload(event)" />
+              <button class="btn btn-sm btn-success" onclick="document.getElementById('excel-file-input').click()"><i class="fa-solid fa-upload me-1"></i>Upload Excel (Auto-Splits >20 Entries)</button>
+            </div>
+          </div>
+
+          <div class="table-responsive mb-3">
+            <table class="table table-bordered align-middle" id="items-table">
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 50px;">Sr#</th>
+                  <th style="width: 120px;">Item Code</th>
+                  <th>Description</th>
+                  <th style="width: 80px;">Qty</th>
+                  <th style="width: 90px;">Unit</th>
+                  <th style="width: 220px;" id="th-remark-amount">Remark / Amount</th>
+                  <th style="width: 50px;">Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" id="add-item-btn" onclick="addDcItemRow()"><i class="fa-solid fa-plus me-2"></i>Add Line Item</button>
+            <button class="btn btn-primary" onclick="generateDeliveryChallan()"><i class="fa-solid fa-floppy-disk me-2"></i>Save Delivery Challan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. PRINT DELIVERY CHALLAN -->
+      <div id="section-print-challan" class="content-section d-none">
+        <h3 class="mb-4 screen-only"><i class="fa-solid fa-print me-2"></i>Print Delivery Challan</h3>
+        
+        <div class="card p-3 mb-4 screen-only">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Filter by Site / Address</label>
+              <select id="print-site-filter" class="form-select" onchange="populatePrintChallanSelect()">
+                <option value="">All Sites / Addresses</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Select Delivery Challan</label>
+              <select id="print-dc-select" class="form-select" onchange="loadChallanForPrint()">
+                <option value="">Choose a Delivery Challan...</option>
+              </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+              <button class="btn btn-dark flex-grow-1" onclick="triggerDcPrint('ORIGINAL (FOR CONSIGNEE)')"><i class="fa-solid fa-print me-1"></i>Original</button>
+              <button class="btn btn-outline-dark flex-grow-1" onclick="triggerDcPrint('DUPLICATE (FOR TRANSPORTER)')"><i class="fa-solid fa-print me-1"></i>Duplicate</button>
+              <button class="btn btn-outline-dark flex-grow-1" onclick="triggerDcPrint('TRIPLICATE (FOR SUPPLIER)')"><i class="fa-solid fa-print me-1"></i>Triplicate</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="printable-dc-section" class="card p-4">
+          <div class="excel-template">
+            <div>
+              <div class="excel-header">
+                <img src="LOGO.png" alt="Logo" class="excel-header-logo" onerror="this.style.display='none'" />
+                <div class="excel-header-text">
+                  <h3>SHREE NATH ENGINEERING</h3>
+                  <p><strong>OFFICE:</strong> A-17 Shop No. B-S/3, Udyog Swamini Prerana Sankul, MIDC, Ambad, Nashik 422010 | <strong>Phone:</strong> 0253-6625104 / 9225119124</p>
+                  <p><strong>FACTORY:</strong> Survey No. 12/3, Vilholi Shiwar MIDC, Vilholi, Nashik 422010</p>
+                  <p><strong>Deals in:</strong> All Sheet Metal, Air Ducting, Fabrication, SPM, Conveyor, SS & MS, Hot / Cold Water Piping</p>
+                </div>
+              </div>
+              
+              <div class="title-banner">
+                <span id="dc-banner-title">DELIVERY CHALLAN</span> <span id="dc-copy-type" class="ms-2 text-uppercase fw-bold">(ORIGINAL)</span>
+              </div>
+
+              <table class="excel-meta-table">
+                <tr>
+                  <td style="width: 55%;"><strong>GST No:</strong> 27AVLPS2072G1ZB</td>
+                  <td style="width: 45%;"><strong>CHALLAN NO:</strong> <span id="dc-view-no" class="fw-bold"></span></td>
+                </tr>
+                <tr>
+                  <td><strong>CUSTOMER NAME:</strong> <span id="dc-view-customer"></span></td>
+                  <td><strong>DATE:</strong> <span id="dc-view-date"></span></td>
+                </tr>
+                <tr>
+                  <td rowspan="2"><strong>ADDRESS:</strong> <span id="dc-view-address"></span></td>
+                  <td><strong>PO NO:</strong> <span id="dc-view-po-no"></span></td>
+                </tr>
+                <tr>
+                  <td><strong>PO DATE:</strong> <span id="dc-view-po-date"></span></td>
+                </tr>
+                <tr>
+                  <td><strong>PROJECT NAME:</strong> <span id="dc-view-project"></span></td>
+                  <td><strong>VEHICLE NO:</strong> <span id="dc-view-vehicle"></span></td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="table-container">
+              <table class="excel-items-table">
+                <thead>
+                  <tr>
+                    <th style="width: 6%;">Sr. No.</th>
+                    <th style="width: 18%;">Item Code</th>
+                    <th style="width: 42%;">DESCRIPTION</th>
+                    <th style="width: 8%;">Qty</th>
+                    <th style="width: 8%;">Unit</th>
+                    <th style="width: 18%;" id="dc-table-th-remark">Remark / Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="dc-view-items-body"></tbody>
+              </table>
+            </div>
+
+            <div class="excel-footer-section">
+              <div class="row excel-sign-row align-items-end">
+                <div class="col-4 text-start">Received By</div>
+                <div class="col-4 text-center">
+                  <div class="mb-1 text-muted small"> <span id="dc-view-vehicle-bottom" class="fw-bold text-dark"></span></div>
+                  <div>Vehicle No. & Sign.</div>
+                </div>
+                <div class="col-4 text-end">
+                  <div class="mb-1 fw-bold">For SHREE NATH ENGINEERING</div>
+                  <div class="mb-1 fw-bold" style="font-size: 11.5px;"><span id="dc-view-user-name"></span></div>
+                  <div>Authorised Signatory</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. PRINT QR CODES -->
+      <div id="section-print-qrcodes" class="content-section d-none">
+        <h3 class="mb-4 screen-only"><i class="fa-solid fa-qrcode me-2"></i>Print QR Code Labels</h3>
+
+        <!-- Manual Layout & Size Adjustments Card -->
+        <div class="card p-3 mb-4 screen-only border-primary">
+          <h5 class="text-primary mb-3"><i class="fa-solid fa-sliders me-2"></i>Manual Layout & Size Adjustments (2x6 Grid = 12 Stickers / Sheet)</h5>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label class="form-label fw-bold text-success">Skip Grid Qty (0–11 Balance Stickers)</label>
+              <input type="number" id="cfg-skip-grid-qty" class="form-control border-success fw-bold" value="0" min="0" max="11" oninput="loadQRCodesForPrint()" />
+              <small class="text-muted">Skip already-used slots on a 2x6 sheet (e.g. if 1 sticker used on a 12-sticker sheet, enter 1 to use balance 11).</small>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Sticker Width (mm)</label>
+              <input type="number" id="cfg-sticker-w" class="form-control" value="99" min="20" max="210" oninput="applyStickerConfig()" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Sticker Height (mm)</label>
+              <input type="number" id="cfg-sticker-h" class="form-control" value="45" min="10" max="297" oninput="applyStickerConfig()" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">QR Image Size (mm)</label>
+              <input type="number" id="cfg-qr-size" class="form-control" value="35" min="10" max="100" oninput="applyStickerConfig()" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Grid Gap (mm)</label>
+              <input type="number" id="cfg-grid-gap" class="form-control" value="2" min="0" max="20" oninput="applyStickerConfig()" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Top Margin Offset (mm)</label>
+              <input type="number" id="cfg-top-margin" class="form-control" value="8" min="0" max="100" oninput="applyStickerConfig()" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Left Margin Offset (mm)</label>
+              <input type="number" id="cfg-left-margin" class="form-control" value="5" min="0" max="100" oninput="applyStickerConfig()" />
+            </div>
+            <div class="col-md-12 d-flex gap-2 mt-3">
+              <button class="btn btn-success flex-grow-1" onclick="saveStickerConfig()"><i class="fa-solid fa-floppy-disk me-2"></i>Save Configuration Locally</button>
+              <button class="btn btn-outline-secondary" onclick="resetStickerConfigDefaults()"><i class="fa-solid fa-rotate-left me-2"></i>Reset Defaults</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-3 mb-4 screen-only">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-8">
+              <label class="form-label fw-bold">Select Delivery Challan for QR Code Generation</label>
+              <select id="qrcode-dc-select" class="form-select" onchange="loadQRCodesForPrint()">
+                <option value="">Choose a Delivery Challan...</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <button class="btn btn-primary w-100" onclick="triggerQRCodePrint()"><i class="fa-solid fa-print me-2"></i>Print QR Code Sheet</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="printable-qrcodes-section">
+          <div id="printable-qrcodes"></div>
+        </div>
+      </div>
+
+      <!-- 5. DISPATCH SCANNER -->
+      <div id="section-dispatch" class="content-section d-none">
+        <h3 class="mb-4">Dispatch Officer Operations</h3>
+        <div class="row">
+          <div class="col-md-5 mb-3">
+            <div class="card p-3 mb-3">
+              <h5>Dispatch Details</h5>
+              <div class="mb-2">
+                <label class="form-label">Delivery Challan Number (Pending Generated List Only)</label>
+                <select id="dispatch-dc-select" class="form-select" onchange="loadDispatchData()"></select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Dispatch Officer Name</label>
+                <input type="text" id="dispatch-officer-name" class="form-control" placeholder="Officer Name" />
+              </div>
+              <button class="btn btn-success w-100 mb-2" onclick="startScanner('dispatch')"><i class="fa-solid fa-camera me-2"></i>Start Camera Scanner</button>
+              <button class="btn btn-secondary w-100 mb-3" onclick="stopScanner()"><i class="fa-solid fa-camera-rotate me-2"></i>Stop Camera</button>
+              <div id="reader"></div>
+            </div>
+
+            <div class="card p-3 mb-3">
+              <h6><i class="fa-solid fa-barcode me-2"></i>Wireless Laser Scanner / Manual Entry</h6>
+              <div class="input-group">
+                <input type="text" id="manual-qrcode-input" class="form-control" placeholder="Scan wireless laser or type code..." onkeydown="if(event.key==='Enter'){handleManualDispatchScan();}" />
+                <button class="btn btn-primary" onclick="handleManualDispatchScan()">Scan</button>
+              </div>
+              <small class="text-muted d-block mt-1">Wireless Bluetooth/USB laser scanners automatically send Enter key on barcode read.</small>
+            </div>
+          </div>
+
+          <div class="col-md-7">
+            <div class="card p-3 mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5>Dispatch Scan Summary</h5>
+                <span class="badge bg-info text-dark" id="dispatch-count">0 / 0 Scanned</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle" id="dispatch-items-table">
+                  <thead>
+                    <tr>
+                      <th>QR Code ID</th>
+                      <th>Item Description</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card p-3">
+              <button class="btn btn-primary w-100 btn-lg" id="confirm-dispatch-btn" onclick="confirmDispatch()" disabled>
+                <i class="fa-solid fa-truck-dispatch me-2"></i>Confirm Dispatch
+              </button>
+              <div class="d-flex flex-wrap gap-2 justify-content-center mt-2" id="dispatch-quick-alert-btns">
+                <button type="button" class="btn btn-sm btn-outline-success" onclick="triggerDispatchQuickAlert('whatsapp')"><i class="fa-brands fa-whatsapp me-1"></i>WhatsApp Quick Alert</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="triggerDispatchQuickAlert('sms')"><i class="fa-solid fa-comment-sms me-1"></i>SMS Quick Alert</button>
+              </div>
+              <small class="text-danger d-block mt-2 text-center" id="dispatch-lock-msg">All items must be scanned before dispatch confirmation.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. SITE SUPERVISOR -->
+      <div id="section-supervisor" class="content-section d-none">
+        <h3 class="mb-4">Site Supervisor Receipt Verification</h3>
+        <div class="row">
+          <div class="col-md-5 mb-3">
+            <div class="card p-3 mb-3">
+              <h5>Verification & Acceptance</h5>
+              <div class="mb-2">
+                <label class="form-label">In-Transit Delivery Challan</label>
+                <select id="supervisor-dc-select" class="form-select" onchange="loadSupervisorData()"></select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Receiver Name</label>
+                <input type="text" id="supervisor-name" class="form-control" placeholder="Receiver Name" />
+              </div>
+              <button class="btn btn-success w-100 mb-2" onclick="startScanner('supervisor')"><i class="fa-solid fa-camera me-2"></i>Start Camera Scanner</button>
+              <button class="btn btn-secondary w-100 mb-3" onclick="stopScanner()"><i class="fa-solid fa-camera-rotate me-2"></i>Stop Camera</button>
+              <div id="reader-supervisor"></div>
+            </div>
+
+            <div class="card p-3 mb-3">
+              <h6><i class="fa-solid fa-barcode me-2"></i>Wireless Laser Scanner / Manual Entry</h6>
+              <div class="input-group">
+                <input type="text" id="manual-supervisor-qrcode-input" class="form-control" placeholder="Scan wireless laser or type code..." onkeydown="if(event.key==='Enter'){handleManualSupervisorScan();}" />
+                <button class="btn btn-primary" onclick="handleManualSupervisorScan()">Confirm Item</button>
+              </div>
+              <small class="text-muted d-block mt-1">Wireless Bluetooth/USB laser scanners automatically send Enter key on barcode read.</small>
+            </div>
+
+            <div class="card p-3">
+              <button class="btn btn-primary w-100 btn-lg" id="accept-delivery-btn" onclick="acceptDelivery()" disabled>
+                <i class="fa-solid fa-check-double me-2"></i>Accept Delivery
+              </button>
+              <small class="text-danger d-block mt-2 text-center" id="acceptance-lock-msg">All items must be scanned before acceptance.</small>
+            </div>
+          </div>
+
+          <div class="col-md-7">
+            <div class="card p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5>Site Verification Items</h5>
+                <span class="badge bg-warning text-dark" id="supervisor-count">Confirmed: 0 / 0</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle" id="supervisor-items-table">
+                  <thead>
+                    <tr>
+                      <th>QR Code ID</th>
+                      <th>Item</th>
+                      <th>Site Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. AUDIT TRAIL & ACCESS LOGS (50 PER PAGE, NEWEST FIRST) -->
+      <div id="section-reports" class="content-section d-none">
+        <h3 class="mb-4">Audit Trail & HTML Access Logs</h3>
+        <div class="card p-3 mb-4">
+          <h5>Filter Options</h5>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Select Delivery Challan</label>
+              <select id="audit-dc-select" class="form-select" onchange="resetAuditPageAndRender()">
+                <option value="">All Delivery Challans</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Customer Name</label>
+              <select id="audit-customer-select" class="form-select" onchange="resetAuditPageAndRender()">
+                <option value="">All Customers</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Delivery Address</label>
+              <select id="audit-address-select" class="form-select" onchange="resetAuditPageAndRender()">
+                <option value="">All Addresses</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-3">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mb-3">
+            <input type="text" class="form-control w-100 w-md-50" id="audit-search" placeholder="Search any keyword (challan, QR, actor, action, device)..." onkeyup="resetAuditPageAndRender()" />
+            <div class="d-flex gap-2 w-100 w-md-auto">
+              <button class="btn btn-outline-danger flex-grow-1" id="btn-delete-all-logs" onclick="deleteAllLogs()"><i class="fa-solid fa-trash-can me-2"></i>Delete Activity Logs</button>
+              <button class="btn btn-outline-success flex-grow-1" onclick="exportAuditCSV()"><i class="fa-solid fa-file-csv me-2"></i>Export Excel</button>
+            </div>
+          </div>
+
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mb-2">
+            <div class="small text-muted" id="audit-pagination-info">Showing 0 entries</div>
+            <div class="d-flex align-items-center gap-2" id="audit-pagination-controls"></div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-sm" id="audit-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Challan #</th>
+                  <th>QR Code ID</th>
+                  <th>Action Event</th>
+                  <th>Actor / User</th>
+                  <th>Dispatch Person</th>
+                  <th>Site Receiver</th>
+                  <th>Device / OS Details</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. BACKUP & INFO DIRECTORY (ACCESSIBLE TO ALL ROLES) -->
+      <div id="section-settings" class="content-section d-none">
+        <h3 class="mb-4">Database Backup & User Info Directory</h3>
+        
+        <div class="card p-4 mb-4 border-info">
+          <h5 class="text-info-emphasis mb-2"><i class="fa-solid fa-address-book me-2"></i>User Directory, Role, Date of Entry & Direct Call</h5>
+          <p class="text-muted small mb-3">Accessible to all logged-in users. Tap the <strong>Call</strong> icon to dial a team member directly, or use <strong>WhatsApp</strong> to message them. Disabled accounts are clearly marked as inactive.</p>
+          <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle bg-white" id="info-users-directory-table">
+              <thead class="table-light">
+                <tr>
+                  <th>User Name</th>
+                  <th>Role</th>
+                  <th>Date of Entry</th>
+                  <th>Mobile No.</th>
+                  <th>Account Status</th>
+                  <th>Direct Call & WhatsApp</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card p-4 mb-4 border-primary">
+          <h5 class="text-primary mb-2"><i class="fa-solid fa-cloud-check me-2"></i>Cloud Database & WhatsApp Alert Info</h5>
+          <p class="text-muted small mb-0">Every device automatically pulls and saves challans, scans, users, and audit logs to your cloud database. WhatsApp alerts open pre-filled WhatsApp chats (<code>wa.me</code>) for the relevant user and Super Admin <strong>Piyush Ganore</strong> (<code>+917030907508</code>).</p>
+        </div>
+
+        <div class="card p-4 border-success">
+          <h5 class="text-success mb-3"><i class="fa-solid fa-database me-2"></i>Database Backup & Restore</h5>
+          <p class="text-muted small">All users can download a JSON backup file. Only <strong>Super Admin (Piyush Ganore)</strong> can restore a database backup file.</p>
+          <div class="d-flex gap-3 flex-wrap">
+            <button class="btn btn-success" onclick="downloadLocalBackup()"><i class="fa-solid fa-download me-2"></i>Download Database Backup</button>
+            <input type="file" id="restore-file-input" class="d-none" accept=".json" onchange="restoreLocalBackup(event)" />
+            <button class="btn btn-outline-danger" id="btn-restore-backup" onclick="triggerRestoreBackup()"><i class="fa-solid fa-upload me-2"></i>Restore Database Backup (Super Admin Only)</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript Libraries -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+  // Firebase Realtime Database JSON URL
+  const CLOUD_DB_URL = 'https://delivery-challan-f6a8c-default-rtdb.firebaseio.com/dc_flow.json';
+
+  const SUPERADMIN_DEFAULT_NAME = 'Piyush Ganore';
+  const SUPERADMIN_DEFAULT_MOBILE = '+917030907508';
+  const DEFAULT_ROLE_CONTACTS = {
+    superadmin: { name: SUPERADMIN_DEFAULT_NAME, mobile: SUPERADMIN_DEFAULT_MOBILE, entryDate: '2025-01-01' },
+    admin: { name: 'Default Admin', mobile: '+917030907508', entryDate: '2025-01-01' },
+    dispatch: { name: 'Default Dispatch Officer', mobile: '+917030907508', entryDate: '2025-01-01' },
+    receiver: { name: 'Default Site Receiver', mobile: '+917030907508', entryDate: '2025-01-01' }
+  };
+
+  let db = {
+    challans: {},
+    qrcodes: {},
+    audit: [],
+    customers: {},
+    users: [],
+    roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS))
+  };
+
+  let html5QrCode = null;
+  let currentScanRole = null;
+  let currentUserRole = null;
+  let currentUserName = null;
+  let editingDcNo = null;
+  let selectedCustomerForDelete = null;
+  let lastSyncTimestamp = null;
+
+  // Rapid Scan Sync Queue & Debounce Control Variables
+  let syncTimeout = null;
+  let isSyncing = false;
+  let pendingSync = false;
+
+  let dashSortColumn = 'challanNo';
+  let dashSortDirection = 'desc';
+
+  let auditCurrentPage = 1;
+  const AUDIT_PAGE_SIZE = 50;
+
+  const MAX_ENTRIES = 20;
+  const GRID_CAPACITY = 12; // 2x6 QR sticker grid
+  const PINS = { superadmin: '15689', admin: '9999', dispatch: '1111', receiver: '2222' };
+  const DEFAULT_APP_TITLE = 'SHREE NATH ENGINEERING - Delivery Challan System (Cloud Sync)';
+
+  function escapeAttr(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function sanitizePhoneForWa(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.length === 10) return '91' + digits;
+    return digits;
+  }
+
+  function sanitizePhoneForTel(phone) {
+    const cleaned = String(phone || '').replace(/[^\d+]/g, '');
+    return cleaned || '+917030907508';
+  }
+
+  function sanitizeFirebasePayload(input) {
+    if (Array.isArray(input)) {
+      return input.map(item => sanitizeFirebasePayload(item));
+    }
+    if (input && typeof input === 'object') {
+      const cleanObj = {};
+      for (const [key, val] of Object.entries(input)) {
+        const sanitizedKey = String(key).replace(/[.$#[\]/]/g, '_').trim();
+        if (!sanitizedKey) continue;
+        cleanObj[sanitizedKey] = sanitizeFirebasePayload(val);
+      }
+      return cleanObj;
+    }
+    if (typeof input === 'number' && !Number.isFinite(input)) {
+      return null;
+    }
+    return input === undefined ? null : input;
+  }
+
+  function getLocalDateIso(dateObj) {
+    const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '-';
+    const parts = String(dateStr).split('-');
+    if (parts.length === 3) {
+      const year = parts[0];
+      const monthIdx = parseInt(parts[1], 10) - 1;
+      const day = String(parts[2]).padStart(2, '0');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      if (months[monthIdx]) return `${day}-${months[monthIdx]}-${year}`;
+    }
+    const d = new Date(dateStr);
+    if (!isNaN(d.getTime())) {
+      const day = String(d.getDate()).padStart(2, '0');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${day}-${months[d.getMonth()]}-${d.getFullYear()}`;
+    }
+    return dateStr;
+  }
+
+  function formatTime(dateObjOrStr) {
+    const d = dateObjOrStr ? new Date(dateObjOrStr) : new Date();
+    if (isNaN(d.getTime())) return dateObjOrStr || '-';
+    let hours = d.getHours();
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const seconds = String(d.getSeconds()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'pm' : 'am';
+    hours = hours % 12; hours = hours ? hours : 12;
+    return `${String(hours).padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
+  }
+
+  function formatDateTime(dateStr) {
+    if (!dateStr) return '-';
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    return `${formatDate(getLocalDateIso(d))} ${formatTime(d)}`;
+  }
+
+  function updateSyncTimestampUi() {
+    const el = document.getElementById('sa-last-sync-time');
+    if (el) {
+      el.innerText = lastSyncTimestamp ? formatDateTime(lastSyncTimestamp) : '-';
+    }
+  }
+
+  function toggleMobileMenu() {
+    document.getElementById('sidebar-wrapper').classList.toggle('show-mobile');
+  }
+
+  function getDeviceDetails() {
+    const ua = navigator.userAgent;
+    let deviceType = "Desktop";
+    if (/iPhone|iPad|iPod/i.test(ua)) deviceType = "iPhone/iOS";
+    else if (/Android/i.test(ua)) deviceType = "Android Mobile";
+    return `${deviceType} (${navigator.platform || 'Unknown OS'})`;
+  }
+
+  function getRoleContacts() {
+    const rc = db.roleContacts || {};
+    return {
+      superadmin: {
+        name: SUPERADMIN_DEFAULT_NAME,
+        mobile: (rc.superadmin && rc.superadmin.mobile) ? rc.superadmin.mobile : SUPERADMIN_DEFAULT_MOBILE,
+        entryDate: (rc.superadmin && rc.superadmin.entryDate) ? rc.superadmin.entryDate : '2025-01-01'
+      },
+      admin: {
+        name: (rc.admin && rc.admin.name) || 'Default Admin',
+        mobile: (rc.admin && rc.admin.mobile) || SUPERADMIN_DEFAULT_MOBILE,
+        entryDate: (rc.admin && rc.admin.entryDate) || '2025-01-01'
+      },
+      dispatch: {
+        name: (rc.dispatch && rc.dispatch.name) || 'Default Dispatch Officer',
+        mobile: (rc.dispatch && rc.dispatch.mobile) || SUPERADMIN_DEFAULT_MOBILE,
+        entryDate: (rc.dispatch && rc.dispatch.entryDate) || '2025-01-01'
+      },
+      receiver: {
+        name: (rc.receiver && rc.receiver.name) || 'Default Site Receiver',
+        mobile: (rc.receiver && rc.receiver.mobile) || SUPERADMIN_DEFAULT_MOBILE,
+        entryDate: (rc.receiver && rc.receiver.entryDate) || '2025-01-01'
+      }
+    };
+  }
+
+  function findMatchesForPassword(pin) {
+    if (!pin) return [];
+    const activeNamedMatches = (db.users || []).filter(u => u.active !== false && u.password === pin);
+    if (activeNamedMatches.length > 0) {
+      return activeNamedMatches.map(u => ({
+        id: u.id,
+        name: u.name,
+        role: u.role,
+        mobile: u.mobile || '',
+        label: `${u.name} — ${u.role.toUpperCase()}`
+      }));
+    }
+
+    const rc = getRoleContacts();
+    const roleLabels = {
+      superadmin: SUPERADMIN_DEFAULT_NAME,
+      admin: rc.admin.name || 'Administrator',
+      dispatch: rc.dispatch.name || 'Dispatch Officer',
+      receiver: rc.receiver.name || 'Site Receiver Officer'
+    };
+    const defaultRoleKey = Object.keys(PINS).find(k => PINS[k] === pin);
+    if (defaultRoleKey) {
+      return [{
+        id: 'ROLE_' + defaultRoleKey,
+        name: roleLabels[defaultRoleKey] || defaultRoleKey.toUpperCase(),
+        role: defaultRoleKey,
+        mobile: (rc[defaultRoleKey] && rc[defaultRoleKey].mobile) || SUPERADMIN_DEFAULT_MOBILE,
+        label: `${roleLabels[defaultRoleKey]} (${defaultRoleKey.toUpperCase()})`
+      }];
+    }
+    return [];
+  }
+
+  function previewPasswordIdentity() {
+    const pin = document.getElementById('role-pin').value;
+    const previewEl = document.getElementById('login-identity-preview');
+    const dupBox = document.getElementById('login-duplicate-user-box');
+    const dupSel = document.getElementById('login-duplicate-user-select');
+
+    if (!pin) {
+      previewEl.innerHTML = 'Detected Access: <span class="text-muted">Type password to detect</span>';
+      dupBox.style.display = 'none';
+      dupSel.innerHTML = '';
+      return;
+    }
+
+    const matches = findMatchesForPassword(pin);
+    if (matches.length === 1) {
+      previewEl.innerHTML = `Detected Access: <strong class="text-success">${escapeAttr(matches[0].name)}</strong> <span class="badge bg-info text-dark ms-1">${escapeAttr(matches[0].role.toUpperCase())}</span>`;
+      dupBox.style.display = 'none';
+    } else if (matches.length > 1) {
+      previewEl.innerHTML = `Detected Access: <strong class="text-warning">${matches.length} matching accounts</strong> — select below`;
+      dupSel.innerHTML = '';
+      matches.forEach(m => {
+        dupSel.innerHTML += `<option value="${escapeAttr(m.id)}">${escapeAttr(m.label)}</option>`;
+      });
+      dupBox.style.display = 'block';
+    } else {
+      previewEl.innerHTML = 'Detected Access: <span class="text-danger">No matching active account</span>';
+      dupBox.style.display = 'none';
+    }
+  }
+
+  function authenticateUser() {
+    const pin = document.getElementById('role-pin').value;
+    const errorEl = document.getElementById('login-error');
+    const dupBox = document.getElementById('login-duplicate-user-box');
+    const dupSel = document.getElementById('login-duplicate-user-select');
+
+    const matches = findMatchesForPassword(pin);
+    let chosen = null;
+
+    if (matches.length === 1) {
+      chosen = matches[0];
+    } else if (matches.length > 1 && dupBox.style.display !== 'none' && dupSel.value) {
+      chosen = matches.find(m => m.id === dupSel.value) || matches[0];
+    }
+
+    if (chosen) {
+      currentUserRole = chosen.role;
+      currentUserName = chosen.name;
+      errorEl.classList.add('d-none');
+      bootstrap.Modal.getInstance(document.getElementById('loginModal')).hide();
+      document.getElementById('user-role-badge').innerText = 'Role: ' + currentUserRole.toUpperCase();
+      document.getElementById('active-user-name-display').innerText = 'User: ' + currentUserName;
+
+      logAudit('SYSTEM', 'ALL', 'USER LOGIN', currentUserName, `Logged in via password as ${currentUserName} (${currentUserRole.toUpperCase()}).`, '-', '-');
+      saveData();
+      applySecurityPermissions();
+    } else {
+      errorEl.classList.remove('d-none');
+    }
+  }
+
+  function applySecurityPermissions() {
+    document.querySelectorAll('.role-sec').forEach(el => el.classList.add('d-none'));
+    document.querySelectorAll('.role-' + currentUserRole).forEach(el => el.classList.remove('d-none'));
+
+    const restoreBtn = document.getElementById('btn-restore-backup');
+    if (restoreBtn) {
+      restoreBtn.style.display = currentUserRole === 'superadmin' ? 'inline-block' : 'none';
+    }
+
+    const delLogsBtn = document.getElementById('btn-delete-all-logs');
+    if (delLogsBtn) {
+      delLogsBtn.style.display = currentUserRole === 'superadmin' ? 'inline-block' : 'none';
+    }
+
+    if (currentUserRole === 'superadmin') {
+      showSection('superadmin');
+    } else if (currentUserRole === 'admin') {
+      showSection('dashboard');
+    } else if (currentUserRole === 'dispatch') {
+      showSection('dispatch');
+    } else if (currentUserRole === 'receiver') {
+      showSection('supervisor');
+    }
+  }
+
+  function logout() {
+    if (currentUserName) {
+      logAudit('SYSTEM', 'ALL', 'USER LOGOUT', currentUserName, `User "${currentUserName}" (${currentUserRole || 'User'}) logged out.`, '-', '-');
+      saveData();
+    }
+    currentUserRole = null;
+    currentUserName = null;
+    document.getElementById('user-role-badge').innerText = 'Role: Guest';
+    document.getElementById('active-user-name-display').innerText = 'User: Guest';
+    document.getElementById('role-pin').value = '';
+    previewPasswordIdentity();
+    new bootstrap.Modal(document.getElementById('loginModal')).show();
+  }
+
+  function normalizeDbShape(target) {
+    if (!target || typeof target !== 'object') {
+      return { challans: {}, qrcodes: {}, audit: [], customers: {}, users: [], roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS)) };
+    }
+    if (!target.challans) target.challans = {};
+    if (!target.customers) target.customers = {};
+    if (!target.qrcodes) target.qrcodes = target.barcodes || {};
+    if (!Array.isArray(target.audit)) {
+      target.audit = target.audit ? Object.values(target.audit) : [];
+    }
+    if (!Array.isArray(target.users)) {
+      target.users = target.users ? Object.values(target.users) : [];
+    }
+    target.roleContacts = Object.assign(JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS)), target.roleContacts || {});
+    target.roleContacts.superadmin.name = SUPERADMIN_DEFAULT_NAME;
+    if (!target.roleContacts.superadmin.mobile) {
+      target.roleContacts.superadmin.mobile = SUPERADMIN_DEFAULT_MOBILE;
+    }
+
+    Object.values(target.customers).forEach(cust => {
+      if (cust && !Array.isArray(cust.addresses)) {
+        cust.addresses = cust.addresses ? Object.values(cust.addresses) : [];
+      }
+    });
+    Object.values(target.challans).forEach(ch => {
+      if (ch && !Array.isArray(ch.items)) {
+        ch.items = ch.items ? Object.values(ch.items) : [];
+      }
+      if (ch && !Array.isArray(ch.qrcodes)) {
+        ch.qrcodes = ch.qrcodes ? Object.values(ch.qrcodes) : [];
+      }
+    });
+    return target;
+  }
+
+  // CLOUD FETCH (PULL) WITH LOCAL CACHE FALLBACK
+  async function fetchCloudData(isBackground = false) {
+    const statusEl = document.getElementById('sync-status');
+
+    if (!CLOUD_DB_URL || CLOUD_DB_URL.includes('PASTE_YOUR_PROJECT_URL_HERE')) {
+      statusEl.className = 'text-warning';
+      statusEl.innerText = 'Set CLOUD_DB_URL in HTML (Using Local Cache)';
+      loadLocalDb();
+      return;
+    }
+
+    if (!isBackground) {
+      statusEl.className = 'text-info';
+      statusEl.innerText = 'Pulling from Cloud...';
+    }
+
+    try {
+      const res = await fetch(`${CLOUD_DB_URL}?_t=${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} while fetching from Cloud database`);
+
+      const remoteRaw = await res.json();
+      const localStored = JSON.parse(localStorage.getItem('DC_FLOW_DB'));
+
+      if (remoteRaw && typeof remoteRaw === 'object') {
+        const remoteDb = normalizeDbShape(remoteRaw);
+        const hasRemoteChallans = Object.keys(remoteDb.challans || {}).length > 0;
+        const hasLocalChallans = localStored && Object.keys(localStored.challans || {}).length > 0;
+        db = (hasRemoteChallans || !hasLocalChallans) ? remoteDb : normalizeDbShape(localStored);
+      } else if (localStored) {
+        db = normalizeDbShape(localStored);
+      } else {
+        db = normalizeDbShape(null);
+      }
+
+      localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+      lastSyncTimestamp = new Date().toISOString();
+      updateSyncTimestampUi();
+      statusEl.className = 'text-success';
+      statusEl.innerText = 'Synced with Cloud';
+      initAppView();
+    } catch (err) {
+      console.error(err);
+      statusEl.className = 'text-danger';
+      statusEl.innerText = 'Cloud Sync Failed (Using Local Cache)';
+      if (!isBackground) {
+        loadLocalDb();
+      }
+    }
+  }
+
+  function loadLocalDb() {
+    db = normalizeDbShape(JSON.parse(localStorage.getItem('DC_FLOW_DB')) || null);
+    initAppView();
+  }
+
+  // DEBOUNCED & QUEUED CLOUD SAVE (PUSH) FOR RAPID SCANNING SAFETY
+  function saveData() {
+    db = normalizeDbShape(db);
+    localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+    renderDashboard();
+    renderInfoDirectory();
+
+    const statusEl = document.getElementById('sync-status');
+    statusEl.className = 'text-warning';
+    statusEl.innerText = 'Saved locally (Syncing to Cloud in 2s...)';
+
+    if (syncTimeout) clearTimeout(syncTimeout);
+
+    syncTimeout = setTimeout(async () => {
+      await processQueue();
+    }, 2000);
+  }
+
+  async function forceCloudPushNow() {
+    if (currentUserRole !== 'superadmin') return;
+    if (syncTimeout) clearTimeout(syncTimeout);
+    await processQueue();
+  }
+
+  async function processQueue() {
+    if (isSyncing) {
+      pendingSync = true;
+      return;
+    }
+    if (!CLOUD_DB_URL || CLOUD_DB_URL.includes('PASTE_YOUR_PROJECT_URL_HERE')) {
+      return;
+    }
+
+    isSyncing = true;
+    const statusEl = document.getElementById('sync-status');
+    statusEl.className = 'text-info';
+    statusEl.innerText = 'Saving to Cloud...';
+
+    try {
+      const sanitizedDb = sanitizeFirebasePayload(db);
+      const res = await fetch(CLOUD_DB_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sanitizedDb)
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+
+      lastSyncTimestamp = new Date().toISOString();
+      updateSyncTimestampUi();
+      statusEl.className = 'text-success';
+      statusEl.innerText = 'Synced with Cloud';
+    } catch (err) {
+      console.error('Firebase push error:', err);
+      statusEl.className = 'text-danger';
+      statusEl.innerText = `Cloud Push Failed (${err.message || 'Saved Locally'})`;
+    } finally {
+      isSyncing = false;
+      if (pendingSync) {
+        pendingSync = false;
+        processQueue();
+      }
+    }
+  }
+
+  // WHATSAPP & SMS NOTIFICATION BUILDERS (TARGET USER + SUPER ADMIN +917030907508)
+  function findUserMobileByName(name) {
+    if (!name) return '';
+    const found = (db.users || []).find(u => (u.name || '').trim().toLowerCase() === name.trim().toLowerCase());
+    if (found && found.mobile) return found.mobile;
+    const rc = getRoleContacts();
+    const roleMatch = Object.values(rc).find(r => (r.name || '').trim().toLowerCase() === name.trim().toLowerCase());
+    return roleMatch ? roleMatch.mobile : '';
+  }
+
+  function showWhatsAppNotificationBanner(stageLabel, challan, targetUserName, targetMobile) {
+    const banner = document.getElementById('whatsapp-alert-banner');
+    const titleEl = document.getElementById('wa-alert-title');
+    const summaryEl = document.getElementById('wa-alert-summary');
+    const actionsEl = document.getElementById('wa-alert-actions');
+    if (!banner || !titleEl || !summaryEl || !actionsEl) return;
+
+    const superAdminMobile = getRoleContacts().superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
+    const superAdminWaDigits = sanitizePhoneForWa(superAdminMobile);
+    const targetWaDigits = sanitizePhoneForWa(targetMobile);
+
+    const msgLines = [
+      `*SHREE NATH ENGINEERING — ${stageLabel}*`,
+      `Challan #: *${challan.challanNo}* (${challan.challanType || 'DELIVERY CHALLAN'})`,
+      `Customer: ${challan.customer}`,
+      `Project: ${challan.projectName || '-'}`,
+      `Vehicle: ${challan.vehicle || '-'}`,
+      `Units: ${(challan.qrcodes || []).length}`,
+      `User: ${targetUserName || currentUserName || '-'}`
+    ];
+    const encodedMsg = encodeURIComponent(msgLines.join('\n'));
+
+    titleEl.innerText = `${stageLabel} — Challan ${challan.challanNo}`;
+    summaryEl.innerText = `Prepared WhatsApp alerts for ${targetUserName || 'User'} (${targetMobile || 'No Mobile'}) and Super Admin ${SUPERADMIN_DEFAULT_NAME} (${superAdminMobile}).`;
+
+    let btnsHtml = `
+      <a href="https://wa.me/${superAdminWaDigits}?text=${encodedMsg}" target="_blank" rel="noopener" class="btn btn-sm btn-success fw-bold">
+        <i class="fa-brands fa-whatsapp me-1"></i>Send to Super Admin (${escapeAttr(superAdminMobile)})
+      </a>
+    `;
+
+    if (targetWaDigits && targetWaDigits !== superAdminWaDigits) {
+      btnsHtml += `
+        <a href="https://wa.me/${targetWaDigits}?text=${encodedMsg}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success fw-bold bg-white">
+          <i class="fa-brands fa-whatsapp me-1"></i>Send to ${escapeAttr(targetUserName || 'User')} (${escapeAttr(targetMobile)})
+        </a>
+      `;
+    }
+
+    btnsHtml += `
+      <button type="button" class="btn btn-sm btn-outline-secondary bg-white" onclick="document.getElementById('whatsapp-alert-banner').classList.add('d-none')">
+        Dismiss
+      </button>
+    `;
+
+    actionsEl.innerHTML = btnsHtml;
+    banner.classList.remove('d-none');
+  }
+
+  function triggerDispatchQuickAlert(channel) {
+    const dcNo = document.getElementById('dispatch-dc-select').value;
+    if (!dcNo || !db.challans[dcNo]) {
+      alert("Please select a Delivery Challan first.");
+      return;
+    }
+    const challan = db.challans[dcNo];
+    const officer = (currentUserRole === 'dispatch' && currentUserName ? currentUserName : document.getElementById('dispatch-officer-name').value).trim() || 'Dispatch Officer';
+    const officerMobile = findUserMobileByName(officer) || getRoleContacts().dispatch.mobile || SUPERADMIN_DEFAULT_MOBILE;
+    const superAdminMobile = getRoleContacts().superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
+    const text = `DC Dispatch Alert: ${dcNo} | Customer: ${challan.customer} | Project: ${challan.projectName || '-'} | Vehicle: ${challan.vehicle || '-'} | Officer: ${officer}`;
+
+    if (channel === 'whatsapp') {
+      const waDigits = sanitizePhoneForWa(superAdminMobile);
+      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      showWhatsAppNotificationBanner('DISPATCH QUICK ALERT', challan, officer, officerMobile);
+    } else {
+      const smsTel = sanitizePhoneForTel(officerMobile || superAdminMobile);
+      window.location.href = `sms:${smsTel}?body=${encodeURIComponent(text)}`;
+    }
+  }
+
+  function downloadLocalBackup() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db, null, 2));
+    const dlAnchorElem = document.createElement('a');
+    dlAnchorElem.setAttribute("href", dataStr);
+    dlAnchorElem.setAttribute("download", `DC_Flow_Backup_${getLocalDateIso(new Date())}.json`);
+    document.body.appendChild(dlAnchorElem);
+    dlAnchorElem.click();
+    dlAnchorElem.remove();
+  }
+
+  function triggerRestoreBackup() {
+    if (currentUserRole !== 'superadmin') {
+      alert("Access Denied: Only Super Admin can restore database backups.");
+      return;
+    }
+    document.getElementById('restore-file-input').click();
+  }
+
+  function restoreLocalBackup(event) {
+    if (currentUserRole !== 'superadmin') {
+      alert("Access Denied: Only Super Admin can restore database backups.");
+      event.target.value = '';
+      return;
+    }
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (parsed && parsed.challans) {
+          localStorage.setItem('DC_FLOW_PRE_RESTORE_SNAPSHOT', JSON.stringify(db));
+          db = normalizeDbShape(parsed);
+          logAudit('SYSTEM', 'ALL', 'DATABASE RESTORED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Restored database from file "${file.name}" (pre-restore snapshot saved).`, '-', '-');
+          saveData();
+          initAppView();
+          alert("Database successfully restored from backup! A pre-restore snapshot was saved locally.");
+        } else {
+          alert("Invalid backup file format!");
+        }
+      } catch (err) {
+        alert("Error reading JSON backup file.");
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  // SUPER ADMIN FUNCTIONS
+  function syncRoleContactsForm() {
+    const rc = getRoleContacts();
+    const saEl = document.getElementById('role-mobile-superadmin');
+    const adEl = document.getElementById('role-mobile-admin');
+    const diEl = document.getElementById('role-mobile-dispatch');
+    const reEl = document.getElementById('role-mobile-receiver');
+    if (saEl) saEl.value = rc.superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
+    if (adEl) adEl.value = rc.admin.mobile || '';
+    if (diEl) diEl.value = rc.dispatch.mobile || '';
+    if (reEl) reEl.value = rc.receiver.mobile || '';
+  }
+
+  function saveRoleContacts() {
+    if (currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can update role mobile numbers.");
+      return;
+    }
+    const saMob = document.getElementById('role-mobile-superadmin').value.trim();
+    const adMob = document.getElementById('role-mobile-admin').value.trim();
+    const diMob = document.getElementById('role-mobile-dispatch').value.trim();
+    const reMob = document.getElementById('role-mobile-receiver').value.trim();
+
+    if (!saMob || !adMob || !diMob || !reMob) {
+      alert("Mobile numbers for all default roles (Super Admin, Admin, Dispatch, Receiver) are mandatory!");
+      return;
+    }
+
+    const prev = getRoleContacts();
+    db.roleContacts = {
+      superadmin: { name: SUPERADMIN_DEFAULT_NAME, mobile: saMob, entryDate: prev.superadmin.entryDate || '2025-01-01' },
+      admin: { name: prev.admin.name || 'Default Admin', mobile: adMob, entryDate: prev.admin.entryDate || '2025-01-01' },
+      dispatch: { name: prev.dispatch.name || 'Default Dispatch Officer', mobile: diMob, entryDate: prev.dispatch.entryDate || '2025-01-01' },
+      receiver: { name: prev.receiver.name || 'Default Site Receiver', mobile: reMob, entryDate: prev.receiver.entryDate || '2025-01-01' }
+    };
+
+    logAudit('SYSTEM', 'ALL', 'ROLE MOBILES UPDATED', SUPERADMIN_DEFAULT_NAME, 'Updated mandatory mobile numbers for default roles.', '-', '-');
+    saveData();
+    alert("Default role mobile numbers saved!");
+  }
+
+  function createNamedUser() {
+    if (currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can create users.");
+      return;
+    }
+    const nameInput = document.getElementById('sa-new-user-name');
+    const roleInput = document.getElementById('sa-new-user-role');
+    const mobileInput = document.getElementById('sa-new-user-mobile');
+    const passInput = document.getElementById('sa-new-user-password');
+
+    const name = nameInput.value.trim();
+    const role = roleInput.value;
+    const mobile = mobileInput.value.trim();
+    const password = passInput.value.trim();
+
+    if (!name || !mobile || !password) {
+      alert("User Full Name, Mobile Number, and Password/PIN are all mandatory!");
+      if (!name) nameInput.focus();
+      else if (!mobile) mobileInput.focus();
+      else passInput.focus();
+      return;
+    }
+    if (mobile.replace(/\D/g, '').length < 10) {
+      alert("Please enter a valid mobile number (at least 10 digits).");
+      mobileInput.focus();
+      return;
+    }
+    if (password.length < 4) {
+      alert("Password/PIN must be at least 4 characters long.");
+      passInput.focus();
+      return;
+    }
+
+    const duplicatePass = (db.users || []).find(u => u.password === password);
+    if (duplicatePass) {
+      alert(`Password/PIN "${password}" is already assigned to "${duplicatePass.name}". Choose a unique password/PIN.`);
+      return;
+    }
+
+    if (!Array.isArray(db.users)) db.users = [];
+    const newUser = {
+      id: 'USR_' + Date.now(),
+      name,
+      role,
+      mobile,
+      entryDate: getLocalDateIso(new Date()),
+      password,
+      active: true
+    };
+    db.users.push(newUser);
+    logAudit('SYSTEM', 'ALL', 'USER CREATED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Created ${role.toUpperCase()} user "${name}" (${mobile}).`, '-', '-');
+    saveData();
+    renderSuperAdminUsersTable();
+    previewPasswordIdentity();
+
+    nameInput.value = '';
+    mobileInput.value = '';
+    passInput.value = '';
+    alert(`User "${name}" (${role.toUpperCase()}) created with mobile ${mobile}.`);
+  }
+
+  function resetNamedUserPassword(userId) {
+    if (currentUserRole !== 'superadmin') return;
+    const u = (db.users || []).find(item => item.id === userId);
+    if (!u) return;
+    const nextPass = prompt(`Enter new password/PIN (min 4 chars) for "${u.name}":`, u.password);
+    if (nextPass === null) return;
+    const trimmed = nextPass.trim();
+    if (trimmed.length < 4) {
+      alert("Password/PIN must be at least 4 characters long.");
+      return;
+    }
+    const conflict = (db.users || []).find(item => item.id !== userId && item.password === trimmed);
+    if (conflict) {
+      alert(`Password "${trimmed}" is already used by "${conflict.name}".`);
+      return;
+    }
+    u.password = trimmed;
+    logAudit('SYSTEM', 'ALL', 'USER PASSWORD RESET', currentUserName || SUPERADMIN_DEFAULT_NAME, `Updated password for user "${u.name}".`, '-', '-');
+    saveData();
+    renderSuperAdminUsersTable();
+    previewPasswordIdentity();
+    alert(`Password updated for "${u.name}".`);
+  }
+
+  function toggleNamedUserActive(userId) {
+    if (currentUserRole !== 'superadmin') return;
+    const u = (db.users || []).find(item => item.id === userId);
+    if (!u) return;
+    u.active = u.active === false ? true : false;
+    logAudit('SYSTEM', 'ALL', 'USER STATUS CHANGED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Set user "${u.name}" active=${u.active}.`, '-', '-');
+    saveData();
+    renderSuperAdminUsersTable();
+    previewPasswordIdentity();
+  }
+
+  function deleteNamedUser(userId) {
+    if (currentUserRole !== 'superadmin') return;
+    const u = (db.users || []).find(item => item.id === userId);
+    if (!u) return;
+    if (!confirm(`Delete user "${u.name}"?`)) return;
+    db.users = (db.users || []).filter(item => item.id !== userId);
+    logAudit('SYSTEM', 'ALL', 'USER DELETED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Deleted user "${u.name}".`, '-', '-');
+    saveData();
+    renderSuperAdminUsersTable();
+    previewPasswordIdentity();
+  }
+
+  function renderSuperAdminUsersTable() {
+    const tbody = document.querySelector('#sa-users-table tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    const users = db.users || [];
+    if (users.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No custom users created yet. Default role PINs still work.</td></tr>`;
+      return;
+    }
+
+    users.forEach(u => {
+      const isActive = u.active !== false;
+      tbody.innerHTML += `
+        <tr>
+          <td class="fw-semibold">${escapeAttr(u.name)}</td>
+          <td><span class="badge bg-secondary">${escapeAttr((u.role || '').toUpperCase())}</span></td>
+          <td>${escapeAttr(u.mobile || '-')}</td>
+          <td>${escapeAttr(formatDate(u.entryDate))}</td>
+          <td><code>${escapeAttr(u.password)}</code></td>
+          <td><span class="badge bg-${isActive ? 'success' : 'danger'}">${isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
+          <td>
+            <button class="btn btn-xs btn-sm btn-outline-primary me-1" onclick="resetNamedUserPassword('${escapeAttr(u.id)}')">Reset Pass</button>
+            <button class="btn btn-xs btn-sm btn-outline-warning me-1" onclick="toggleNamedUserActive('${escapeAttr(u.id)}')">${isActive ? 'Disable' : 'Enable'}</button>
+            <button class="btn btn-xs btn-sm btn-outline-danger" onclick="deleteNamedUser('${escapeAttr(u.id)}')"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function renderInfoDirectory() {
+    const tbody = document.querySelector('#info-users-directory-table tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    const rc = getRoleContacts();
+    const defaultEntries = [
+      { name: SUPERADMIN_DEFAULT_NAME, role: 'SUPERADMIN', entryDate: rc.superadmin.entryDate, mobile: rc.superadmin.mobile, active: true, note: 'Default Super Admin' },
+      { name: rc.admin.name, role: 'ADMIN (DEFAULT PIN)', entryDate: rc.admin.entryDate, mobile: rc.admin.mobile, active: true, note: '' },
+      { name: rc.dispatch.name, role: 'DISPATCH (DEFAULT PIN)', entryDate: rc.dispatch.entryDate, mobile: rc.dispatch.mobile, active: true, note: '' },
+      { name: rc.receiver.name, role: 'RECEIVER (DEFAULT PIN)', entryDate: rc.receiver.entryDate, mobile: rc.receiver.mobile, active: true, note: '' }
+    ];
+
+    const customEntries = (db.users || []).map(u => ({
+      name: u.name,
+      role: (u.role || 'USER').toUpperCase(),
+      entryDate: u.entryDate || '',
+      mobile: u.mobile || '',
+      active: u.active !== false,
+      note: ''
+    }));
+
+    const allEntries = [...defaultEntries, ...customEntries];
+
+    allEntries.forEach(entry => {
+      const telHref = `tel:${escapeAttr(sanitizePhoneForTel(entry.mobile))}`;
+      const waDigits = sanitizePhoneForWa(entry.mobile);
+      const waHref = waDigits ? `https://wa.me/${waDigits}` : '#';
+      const statusBadge = entry.active
+        ? `<span class="badge bg-success">ACTIVE</span>`
+        : `<span class="badge bg-danger">INACTIVE / DISABLED</span>`;
+
+      tbody.innerHTML += `
+        <tr class="${entry.active ? '' : 'table-warning'}">
+          <td class="fw-bold">${escapeAttr(entry.name)}</td>
+          <td><span class="badge bg-dark">${escapeAttr(entry.role)}</span></td>
+          <td>${escapeAttr(formatDate(entry.entryDate))}</td>
+          <td>${escapeAttr(entry.mobile || '-')}</td>
+          <td>${statusBadge}</td>
+          <td>
+            <a href="${telHref}" class="btn btn-sm btn-primary me-1" title="Direct Call ${escapeAttr(entry.name)}">
+              <i class="fa-solid fa-phone-volume me-1"></i>Call
+            </a>
+            ${waDigits ? `<a href="${waHref}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success" title="WhatsApp ${escapeAttr(entry.name)}"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function populateSuperAdminStatusSelect() {
+    const sel = document.getElementById('sa-status-dc-select');
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">Choose Challan...</option>';
+    Object.keys(db.challans).forEach(dcNo => {
+      const c = db.challans[dcNo];
+      sel.innerHTML += `<option value="${escapeAttr(dcNo)}">${escapeAttr(dcNo)} - ${escapeAttr(c.customer)} [${escapeAttr(c.status)}]</option>`;
+    });
+    if (prev && db.challans[prev]) sel.value = prev;
+    syncSaStatusDropdown();
+    renderReturnableChallansTable();
+  }
+
+  function syncSaStatusDropdown() {
+    const dcNo = document.getElementById('sa-status-dc-select').value;
+    const statusSel = document.getElementById('sa-status-select');
+    if (dcNo && db.challans[dcNo]) {
+      statusSel.value = db.challans[dcNo].status || 'QR GENERATED';
+    }
+  }
+
+  function superAdminUpdateChallanStatus() {
+    if (currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can change challan status directly.");
+      return;
+    }
+    const dcNo = document.getElementById('sa-status-dc-select').value;
+    const newStatus = document.getElementById('sa-status-select').value;
+    const reasonInput = document.getElementById('sa-status-reason');
+    const reason = reasonInput.value.trim();
+
+    if (!dcNo || !db.challans[dcNo]) {
+      alert("Please select a valid challan.");
+      return;
+    }
+    if (!reason) {
+      alert("Please enter a reason/note for changing challan status.");
+      reasonInput.focus();
+      return;
+    }
+
+    const challan = db.challans[dcNo];
+    challan.status = newStatus;
+    (challan.qrcodes || []).forEach(qId => {
+      if (db.qrcodes[qId]) {
+        db.qrcodes[qId].status = newStatus;
+      }
+    });
+
+    logAudit(dcNo, 'ALL', 'STATUS UPDATED BY SUPER ADMIN', currentUserName || SUPERADMIN_DEFAULT_NAME, `Status set to ${newStatus}. Reason: ${reason}`, '-', '-');
+    reasonInput.value = '';
+    saveData();
+    populateSuperAdminStatusSelect();
+    renderDashboard();
+    alert(`Challan ${dcNo} status updated to ${newStatus}.`);
+  }
+
+  function renderReturnableChallansTable() {
+    const tbody = document.querySelector('#sa-returnable-table tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    const returnables = Object.values(db.challans).filter(c => c.challanType === 'RETURNABLE CHALLAN');
+    if (returnables.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No returnable challans found.</td></tr>`;
+      return;
+    }
+
+    returnables.forEach(c => {
+      const isReturned = !!c.returnedAt;
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${escapeAttr(c.challanNo)}</strong></td>
+          <td>${escapeAttr(c.customer)}</td>
+          <td>${escapeAttr(c.projectName || '-')}</td>
+          <td>${escapeAttr(formatDate(c.date))}</td>
+          <td><span class="badge bg-secondary">${escapeAttr(c.status)}</span></td>
+          <td><span class="badge bg-${isReturned ? 'success' : 'warning text-dark'}">${isReturned ? 'RETURNED (' + escapeAttr(formatDate(c.returnedAt)) + ')' : 'PENDING RETURN'}</span></td>
+          <td>
+            <button class="btn btn-xs btn-sm btn-outline-${isReturned ? 'secondary' : 'success'}" onclick="toggleChallanReturned('${escapeAttr(c.challanNo)}')">
+              ${isReturned ? 'Mark Pending' : 'Mark Returned'}
+            </button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function toggleChallanReturned(dcNo) {
+    if (currentUserRole !== 'superadmin') return;
+    const c = db.challans[dcNo];
+    if (!c) return;
+    if (c.returnedAt) {
+      delete c.returnedAt;
+      logAudit(dcNo, 'ALL', 'RETURNABLE REOPENED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Marked returnable challan ${dcNo} as pending return.`, '-', '-');
+    } else {
+      c.returnedAt = getLocalDateIso(new Date());
+      logAudit(dcNo, 'ALL', 'RETURNABLE RECEIVED BACK', currentUserName || SUPERADMIN_DEFAULT_NAME, `Marked returnable challan ${dcNo} as returned on ${c.returnedAt}.`, '-', '-');
+    }
+    saveData();
+    renderReturnableChallansTable();
+  }
+
+  function initAppView() {
+    previewPasswordIdentity();
+    updateSyncTimestampUi();
+    syncRoleContactsForm();
+    populateDashFilters();
+    renderDashboard();
+    renderSuperAdminUsersTable();
+    renderInfoDirectory();
+    populateSuperAdminStatusSelect();
+    if (!editingDcNo) setupNewChallanForm();
+  }
+
+  function showSection(id) {
+    if (id === 'superadmin' && currentUserRole !== 'superadmin') {
+      alert("Access Denied: Super Admin privileges required.");
+      return;
+    }
+
+    document.body.className = '';
+    document.title = DEFAULT_APP_TITLE;
+
+    document.querySelectorAll('.content-section').forEach(el => el.classList.add('d-none'));
+    const targetSection = document.getElementById('section-' + id);
+    if (targetSection) targetSection.classList.remove('d-none');
+    
+    stopScanner();
+    document.getElementById('sidebar-wrapper').classList.remove('show-mobile');
+
+    if (id === 'superadmin') { syncRoleContactsForm(); renderSuperAdminUsersTable(); populateSuperAdminStatusSelect(); }
+    if (id === 'dashboard') { populateDashFilters(); renderDashboard(); }
+    if (id === 'create-challan' && !editingDcNo) setupNewChallanForm();
+    if (id === 'print-challan') populatePrintSiteFilter();
+    if (id === 'print-qrcodes') { loadStickerConfig(); populatePrintQRCodeSelect(); }
+    if (id === 'dispatch') populateDispatchDCSelect();
+    if (id === 'supervisor') populateSupervisorDCSelect();
+    if (id === 'reports') { auditCurrentPage = 1; populateAuditFilters(); }
+    if (id === 'settings') { renderInfoDirectory(); applySecurityPermissions(); }
+  }
+
+  function playScanAlert() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(900, ctx.currentTime);
+      osc.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.15);
+    } catch (e) {}
+    if ("vibrate" in navigator) navigator.vibrate(200);
+  }
+
+  function getSelectedGlobalRemarkType() {
+    const checked = document.querySelector('input[name="globalRemarkTypeRadio"]:checked');
+    return checked ? checked.value : '';
+  }
+
+  function setSelectedGlobalRemarkType(val) {
+    document.querySelectorAll('input[name="globalRemarkTypeRadio"]').forEach(r => {
+      r.checked = (r.value === val);
+    });
+    onGlobalRemarkTypeChange();
+  }
+
+  function setupNewChallanForm() {
+    editingDcNo = null;
+    selectedCustomerForDelete = null;
+    document.getElementById('form-title-text').innerText = 'Create Delivery Challan';
+    const keys = Object.keys(db.challans);
+    let nextNum = keys.length + 1;
+    const yearShort = new Date().getFullYear().toString().substr(-2);
+    
+    document.getElementById('new-dc-no').value = `SNE-${yearShort}${String(nextNum).padStart(3, '0')}`;
+    const creatorInput = document.getElementById('new-created-by');
+    creatorInput.value = currentUserName || '';
+    if (currentUserName && currentUserRole !== 'superadmin') {
+      creatorInput.readOnly = true;
+      creatorInput.classList.add('bg-light');
+    } else {
+      creatorInput.readOnly = false;
+      creatorInput.classList.remove('bg-light');
+    }
+
+    document.getElementById('new-dc-type').value = '';
+    document.getElementById('new-dc-date').value = getLocalDateIso(new Date());
+    document.getElementById('new-po-no').value = '';
+    document.getElementById('new-po-date').value = '';
+    document.getElementById('new-project-name').value = '';
+    document.getElementById('new-vehicle-no').value = '';
+    document.getElementById('delivery-address-text').value = '';
+    document.getElementById('new-customer-name').value = '';
+    document.getElementById('new-customer-box').style.display = 'none';
+    document.getElementById('new-show-total').value = '';
+
+    populateCustomerDropdown();
+    const tbody = document.querySelector('#items-table tbody');
+    tbody.innerHTML = '';
+    setSelectedGlobalRemarkType('');
+    addDcItemRow();
+  }
+
+  function resetDcForm() { setupNewChallanForm(); }
+
+  function onGlobalRemarkTypeChange() {
+    const val = getSelectedGlobalRemarkType();
+    document.getElementById('th-remark-amount').innerText = val === 'Amount' ? 'Amount (₹)' : (val === 'Remark' ? 'Remark' : 'Remark / Amount');
+    document.querySelectorAll('.item-remark').forEach(input => {
+      input.placeholder = val === 'Amount' ? '0.00' : (val === 'Remark' ? 'Remark text' : 'Select Global Type first');
+    });
+  }
+
+  function populateDashFilters() {
+    const custSel = document.getElementById('dash-customer-select');
+    const curCust = custSel.value;
+    custSel.innerHTML = '<option value="">All Customers</option>';
+    Object.keys(db.customers).forEach(cName => {
+      custSel.innerHTML += `<option value="${escapeAttr(cName)}">${escapeAttr(cName)}</option>`;
+    });
+    custSel.value = curCust;
+
+    const projSel = document.getElementById('dash-project-select');
+    const curProj = projSel.value;
+    const projects = new Set();
+    Object.values(db.challans).forEach(c => {
+      if (c.projectName) projects.add(c.projectName);
+    });
+    projSel.innerHTML = '<option value="">All Projects</option>';
+    Array.from(projects).sort().forEach(p => {
+      projSel.innerHTML += `<option value="${escapeAttr(p)}">${escapeAttr(p)}</option>`;
+    });
+    projSel.value = curProj;
+
+    handleDashCustomerSelect();
+  }
+
+  function handleDashCustomerSelect() {
+    const cust = document.getElementById('dash-customer-select').value;
+    const addrSel = document.getElementById('dash-address-select');
+    addrSel.innerHTML = '<option value="">All Addresses</option>';
+
+    if (cust && db.customers[cust]) {
+      (db.customers[cust].addresses || []).forEach(a => { addrSel.innerHTML += `<option value="${escapeAttr(a)}">${escapeAttr(a)}</option>`; });
+    } else {
+      let allAddr = new Set();
+      Object.values(db.customers).forEach(c => (c.addresses || []).forEach(a => allAddr.add(a)));
+      allAddr.forEach(a => { addrSel.innerHTML += `<option value="${escapeAttr(a)}">${escapeAttr(a)}</option>`; });
+    }
+    renderDashboard();
+  }
+
+  function searchMissingItem() {
+    const q = document.getElementById('dash-missing-item-search').value.trim().toLowerCase();
+    const resultsContainer = document.getElementById('missing-item-results');
+    const tbody = document.querySelector('#missing-items-table tbody');
+    tbody.innerHTML = '';
+
+    if (!q) { resultsContainer.style.display = 'none'; return; }
+    resultsContainer.style.display = 'block';
+    let matchCount = 0;
+
+    if (db.qrcodes) {
+      Object.values(db.qrcodes).forEach(item => {
+        const qrId = (item.qrCode || item.barcode || '').toLowerCase();
+        const code = (item.itemCode || '').toLowerCase();
+        const desc = (item.desc || '').toLowerCase();
+        const challanNo = (item.challanNo || '').toLowerCase();
+        const customer = (item.customer || '').toLowerCase();
+
+        if (qrId.includes(q) || code.includes(q) || desc.includes(q) || challanNo.includes(q) || customer.includes(q)) {
+          matchCount++;
+          const c = db.challans[item.challanNo] || {};
+          tbody.innerHTML += `
+            <tr>
+              <td><code>${escapeAttr(item.qrCode || item.barcode || 'N/A')}</code></td>
+              <td><strong>${escapeAttr(item.challanNo || 'N/A')}</strong></td>
+              <td>${escapeAttr(c.customer || item.customer || '-')}</td>
+              <td>${escapeAttr(item.desc || '-')}</td>
+              <td><span class="badge bg-${item.status==='DELIVERED'?'success':item.status==='IN TRANSIT'?'warning':'secondary'}">${escapeAttr(item.status || 'UNKNOWN')}</span></td>
+            </tr>
+          `;
+        }
+      });
+    }
+    if (matchCount === 0) tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">No items matching "${escapeAttr(q)}" found in database.</td></tr>`;
+  }
+
+  function populateCustomerDropdown() {
+    const custSelect = document.getElementById('customer-select');
+    const isSuperAdmin = currentUserRole === 'superadmin';
+    let optionsHtml = `<option value="">Select Customer...</option>`;
+    if (isSuperAdmin) {
+      optionsHtml += `
+        <option value="__NEW__">+ Add New Customer</option>
+        <option value="__DELETE__" class="text-danger fw-bold">🗑 Delete Selected Customer</option>
+      `;
+    }
+    Object.keys(db.customers).forEach(cName => {
+      optionsHtml += `<option value="${escapeAttr(cName)}">${escapeAttr(cName)}</option>`;
+    });
+    custSelect.innerHTML = optionsHtml;
+  }
+
+  function handleCustomerSelect() {
+    const val = document.getElementById('customer-select').value;
+    const newBox = document.getElementById('new-customer-box');
+    const addrSelect = document.getElementById('address-select');
+    const isSuperAdmin = currentUserRole === 'superadmin';
+
+    if (val === '__DELETE__') {
+      if (!isSuperAdmin) {
+        alert("Only Super Admin can delete customers.");
+        document.getElementById('customer-select').value = selectedCustomerForDelete || '';
+        return;
+      }
+      const custToDel = selectedCustomerForDelete || document.getElementById('customer-select').value;
+      if (!custToDel || custToDel.startsWith('__')) { 
+        alert("Please select a valid customer from the dropdown first before clicking Delete!"); 
+        document.getElementById('customer-select').value = ''; 
+        return; 
+      }
+      if (confirm(`Permanently delete customer "${custToDel}"?`)) {
+        delete db.customers[custToDel];
+        saveData(); 
+        populateCustomerDropdown(); 
+        document.getElementById('customer-select').value = '';
+        addrSelect.innerHTML = '<option value="">Select Address...</option>';
+        document.getElementById('delivery-address-text').value = '';
+        selectedCustomerForDelete = null;
+      } else { 
+        document.getElementById('customer-select').value = selectedCustomerForDelete || ''; 
+      }
+      return;
+    }
+
+    if (val === '__NEW__') {
+      if (!isSuperAdmin) {
+        alert("Only Super Admin can create new customers.");
+        document.getElementById('customer-select').value = '';
+        return;
+      }
+      selectedCustomerForDelete = null; 
+      newBox.style.display = 'block';
+      addrSelect.innerHTML = '<option value="">Select Address...</option><option value="__NEW_ADDR__">+ Add New Address</option>';
+      document.getElementById('delivery-address-text').value = '';
+    } else {
+      selectedCustomerForDelete = val; 
+      newBox.style.display = 'none';
+      let addrOptions = `<option value="">Select Address...</option>`;
+      if (isSuperAdmin) {
+        addrOptions += `
+          <option value="__NEW_ADDR__">+ Add New Address</option>
+          <option value="__DELETE_ADDR__" class="text-danger fw-bold">🗑 Delete Selected Address</option>
+        `;
+      }
+      if (val && db.customers[val]) {
+        (db.customers[val].addresses || []).forEach(addr => {
+          addrOptions += `<option value="${escapeAttr(addr)}">${escapeAttr(addr)}</option>`;
+        });
+      }
+      addrSelect.innerHTML = addrOptions;
+      document.getElementById('delivery-address-text').value = '';
+    }
+  }
+
+  function handleAddressSelect() {
+    const custVal = document.getElementById('customer-select').value;
+    const val = document.getElementById('address-select').value;
+    const isSuperAdmin = currentUserRole === 'superadmin';
+
+    if (val === '__DELETE_ADDR__') {
+      if (!isSuperAdmin) {
+        alert("Only Super Admin can delete addresses.");
+        document.getElementById('address-select').value = '';
+        return;
+      }
+      const textVal = document.getElementById('delivery-address-text').value.trim();
+      if (!custVal || custVal.startsWith('__') || !db.customers[custVal]) { alert("Select a valid customer first!"); return; }
+      if (!textVal) { alert("Select or type the address to delete in the text box below!"); return; }
+      if (confirm(`Delete address "${textVal}"?`)) {
+        db.customers[custVal].addresses = (db.customers[custVal].addresses || []).filter(a => a !== textVal);
+        saveData(); 
+        handleCustomerSelect(); 
+        document.getElementById('delivery-address-text').value = '';
+      }
+      return;
+    }
+    if (val === '__NEW_ADDR__') {
+      if (!isSuperAdmin) {
+        alert("Only Super Admin can create new addresses.");
+        document.getElementById('address-select').value = '';
+        return;
+      }
+      document.getElementById('delivery-address-text').value = '';
+      document.getElementById('delivery-address-text').focus();
+    } else if (val !== '') {
+      document.getElementById('delivery-address-text').value = val;
+    } else {
+      document.getElementById('delivery-address-text').value = '';
+    }
+  }
+
+  function addDcItemRow(itemData = null) {
+    const tbody = document.querySelector('#items-table tbody');
+    const rowCount = tbody.querySelectorAll('tr').length;
+    if (rowCount >= MAX_ENTRIES) { alert(`Maximum of ${MAX_ENTRIES} line entries allowed per challan!`); return; }
+
+    const globalType = getSelectedGlobalRemarkType();
+    let remVal = itemData ? (itemData.remark || itemData.amount || itemData.Remark || '') : '';
+    if (globalType === 'Amount' && remVal.startsWith('₹')) {
+      remVal = remVal.replace('₹', '').trim();
+    }
+
+    const placeholderText = globalType === 'Amount' ? '0.00' : (globalType === 'Remark' ? 'Remark text' : 'Select Global Type first');
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="text-center fw-bold row-index">${rowCount + 1}</td>
+      <td><input type="text" class="form-control item-code" value="${escapeAttr(itemData ? (itemData.itemCode || itemData.code || '') : '')}" placeholder="ITM-01"></td>
+      <td><input type="text" class="form-control item-desc" value="${escapeAttr(itemData ? (itemData.DESCRIPTION || itemData.desc || '') : '')}" placeholder="Description"></td>
+      <td><input type="number" class="form-control item-qty" value="${escapeAttr(itemData ? (itemData.Qty || itemData.qty || '1') : '1')}" min="1"></td>
+      <td><input type="text" class="form-control item-unit" value="${escapeAttr(itemData ? (itemData.Unit || itemData.unit || 'Nos') : 'Nos')}" placeholder="Nos"></td>
+      <td>
+        <input type="text" class="form-control item-remark" value="${escapeAttr(remVal)}" placeholder="${escapeAttr(placeholderText)}">
+      </td>
+      <td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="removeDcItemRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+    updateEntryCountBadge();
+  }
+
+  function removeDcItemRow(btn) { btn.closest('tr').remove(); reindexRows(); updateEntryCountBadge(); }
+  function reindexRows() { document.querySelectorAll('#items-table tbody tr').forEach((row, idx) => { row.querySelector('.row-index').innerText = idx + 1; }); }
+
+  function updateEntryCountBadge() {
+    const count = document.querySelectorAll('#items-table tbody tr').length;
+    const badge = document.getElementById('entry-count-badge');
+    badge.innerText = `Entries: ${count} / ${MAX_ENTRIES}`;
+    badge.className = count >= MAX_ENTRIES ? 'badge bg-danger' : 'badge bg-secondary';
+    document.getElementById('add-item-btn').disabled = count >= MAX_ENTRIES;
+  }
+
+  function downloadSampleExcel() {
+    const sampleData = [
+      { "Sr. No.": 1, "Item Code": "ITM-01", "DESCRIPTION": "Galvanized Air Duct 500x400mm", "Qty": 5, "Unit": "Nos", "Remark/Amount Value": "Urgent" },
+      { "Sr. No.": 2, "Item Code": "ITM-02", "DESCRIPTION": "Flexible Duct Connector", "Qty": 10, "Unit": "Mtr", "Remark/Amount Value": "1500.00" }
+    ];
+    const ws = XLSX.utils.json_to_sheet(sampleData);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "LineItems");
+    XLSX.writeFile(wb, "Sample_Challan_Items.xlsx");
+  }
+
+  function handleExcelUpload(event) {
+    const file = event.target.files[0]; if (!file) return;
+    const userNameInput = document.getElementById('new-created-by');
+    const createdBy = (currentUserName || userNameInput.value).trim();
+    if (!createdBy) {
+      alert("User Name is mandatory! Please enter your name before uploading an Excel file.");
+      userNameInput.focus();
+      event.target.value = '';
+      return;
+    }
+
+    const challanType = document.getElementById('new-dc-type').value;
+    if (!challanType) {
+      alert("Please select Type of Challan (DELIVERY CHALLAN or RETURNABLE CHALLAN)!");
+      event.target.value = '';
+      return;
+    }
+
+    const projectName = document.getElementById('new-project-name').value.trim();
+    if (!projectName) {
+      alert("Project Name is mandatory!");
+      document.getElementById('new-project-name').focus();
+      event.target.value = '';
+      return;
+    }
+
+    const vehicle = document.getElementById('new-vehicle-no').value.trim();
+    if (!vehicle) {
+      alert("Vehicle No. is mandatory!");
+      document.getElementById('new-vehicle-no').focus();
+      event.target.value = '';
+      return;
+    }
+
+    const showTotalVal = document.getElementById('new-show-total').value;
+    if (!showTotalVal) {
+      alert("Please select whether to Show Total / Summary Row in DC Print (YES or NO)!");
+      document.getElementById('new-show-total').focus();
+      event.target.value = '';
+      return;
+    }
+
+    const remarkType = getSelectedGlobalRemarkType();
+    if (!remarkType) {
+      alert("Please select Global Type (Remark or Amount) using the radio buttons!");
+      event.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const jsonRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+        if (jsonRows.length === 0) { alert("Empty Excel file!"); return; }
+        
+        let allParsedItems = [];
+        jsonRows.forEach((row, idx) => {
+          allParsedItems.push({
+            code: row['Item Code'] || row['itemCode'] || `ITM-0${idx+1}`,
+            desc: row['DESCRIPTION'] || row['Description'] || 'Item Particular',
+            qty: parseInt(row['Qty'] || 1),
+            unit: row['Unit'] || 'Nos',
+            remark: row['Remark/Amount Value'] || row['Remark'] || '-'
+          });
+        });
+
+        if (allParsedItems.length <= MAX_ENTRIES) {
+          const tbody = document.querySelector('#items-table tbody'); tbody.innerHTML = '';
+          allParsedItems.forEach((it) => {
+            addDcItemRow(it);
+          });
+          document.getElementById('excel-file-input').value = '';
+          alert(`Successfully imported ${allParsedItems.length} line items into form!`);
+        } else {
+          const dcDate = document.getElementById('new-dc-date').value;
+          const poNo = document.getElementById('new-po-no').value.trim();
+          const poDate = document.getElementById('new-po-date').value;
+          const showTotal = showTotalVal === 'YES';
+
+          let customer = document.getElementById('customer-select').value;
+          if (customer === '__NEW__') {
+            if (currentUserRole !== 'superadmin') { alert("Only Super Admin can add new customers."); return; }
+            customer = document.getElementById('new-customer-name').value.trim();
+          }
+          const address = document.getElementById('delivery-address-text').value.trim();
+
+          if (!customer || !address) { alert("Please select or enter Customer Name and Address before uploading a bulk Excel file!"); return; }
+
+          const isNewCustomer = !db.customers[customer];
+          const isNewAddress = !isNewCustomer && !(db.customers[customer].addresses || []).includes(address);
+          if ((isNewCustomer || isNewAddress) && currentUserRole !== 'superadmin') {
+            alert("Only Super Admin can create new customers or addresses. Please select an existing customer and address.");
+            return;
+          }
+
+          if (!db.customers[customer]) db.customers[customer] = { addresses: [] };
+          if (!db.customers[customer].addresses.includes(address)) db.customers[customer].addresses.push(address);
+
+          let chunks = [];
+          for (let i = 0; i < allParsedItems.length; i += MAX_ENTRIES) {
+            chunks.push(allParsedItems.slice(i, i + MAX_ENTRIES));
+          }
+
+          let createdChallans = [];
+          chunks.forEach((chunk, chunkIdx) => {
+            const keys = Object.keys(db.challans);
+            let nextNum = keys.length + 1;
+            const yearShort = new Date().getFullYear().toString().substr(-2);
+            const dcNo = `SNE-${yearShort}${String(nextNum).padStart(3, '0')}`;
+
+            let items = [], qrcodesArr = [];
+            chunk.forEach((it, rowIdx) => {
+              items.push({ code: it.code, desc: it.desc, qty: it.qty, unit: it.unit, remarkType, remark: it.remark });
+              for (let i = 1; i <= it.qty; i++) {
+                const baseQR = `${dcNo}-${it.code}-${i}`;
+                const uniqueQR = qrcodesArr.includes(baseQR) ? `${dcNo}-${it.code}-R${rowIdx + 1}-${i}` : baseQR;
+                if (!db.qrcodes[uniqueQR]) {
+                  db.qrcodes[uniqueQR] = { qrCode: uniqueQR, challanNo: dcNo, itemCode: it.code, desc: it.desc, customer, location: address, status: 'QR GENERATED' };
+                } else {
+                  db.qrcodes[uniqueQR].customer = customer; 
+                  db.qrcodes[uniqueQR].location = address;
+                  db.qrcodes[uniqueQR].desc = it.desc;
+                }
+                qrcodesArr.push(uniqueQR);
+              }
+            });
+
+            db.challans[dcNo] = {
+              challanNo: dcNo, challanType, createdBy, date: dcDate, poNo, poDate, projectName, customer, address, vehicle,
+              remarkType, showTotal, items, qrcodes: qrcodesArr, status: 'QR GENERATED'
+            };
+            createdChallans.push(dcNo);
+            logAudit(dcNo, 'ALL', 'CHALLAN CREATED VIA BULK EXCEL', createdBy, `By ${createdBy}: Auto-generated chunk ${chunkIdx+1} (${challanType}) with ${qrcodesArr.length} items.`, '-', '-');
+          });
+
+          saveData();
+          document.getElementById('excel-file-input').value = '';
+          alert(`Excel contained ${allParsedItems.length} items. Successfully auto-generated ${createdChallans.length} Delivery Challans: ${createdChallans.join(', ')}!`);
+          showSection('dashboard');
+        }
+      } catch (err) { alert("Error parsing Excel file."); console.error(err); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function generateDeliveryChallan() {
+    const dcNo = document.getElementById('new-dc-no').value;
+    if (editingDcNo && db.challans[dcNo]) {
+      const existingStatus = db.challans[dcNo].status;
+      if ((existingStatus === 'IN TRANSIT' || existingStatus === 'DELIVERED') && currentUserRole !== 'superadmin') {
+        alert(`Challan ${dcNo} is ${existingStatus} and locked for editing. Contact Super Admin.`);
+        return;
+      }
+    }
+
+    const createdByInput = document.getElementById('new-created-by');
+    const createdBy = (currentUserName || createdByInput.value).trim();
+    const challanType = document.getElementById('new-dc-type').value;
+    const dcDate = document.getElementById('new-dc-date').value;
+    const poNo = document.getElementById('new-po-no').value.trim();
+    const poDate = document.getElementById('new-po-date').value;
+    const projectInput = document.getElementById('new-project-name');
+    const projectName = projectInput.value.trim();
+    const vehicleInput = document.getElementById('new-vehicle-no');
+    const vehicle = vehicleInput.value.trim();
+    const showTotalSelect = document.getElementById('new-show-total');
+    const showTotalVal = showTotalSelect.value;
+    const remarkType = getSelectedGlobalRemarkType();
+
+    if (!createdBy) {
+      alert("User Name is mandatory! Please enter your name before saving the challan.");
+      createdByInput.focus();
+      return;
+    }
+
+    if (!challanType) {
+      alert("Please select Type of Challan (DELIVERY CHALLAN or RETURNABLE CHALLAN).");
+      document.getElementById('new-dc-type').focus();
+      return;
+    }
+
+    if (!projectName) {
+      alert("Project Name is mandatory!");
+      projectInput.focus();
+      return;
+    }
+
+    if (!vehicle) {
+      alert("Vehicle No. is mandatory!");
+      vehicleInput.focus();
+      return;
+    }
+
+    if (!showTotalVal) {
+      alert("Please select Show Total / Summary Row in DC Print (YES or NO).");
+      showTotalSelect.focus();
+      return;
+    }
+
+    if (!remarkType) {
+      alert("Please select Global Type (Remark or Amount) using the radio buttons.");
+      return;
+    }
+
+    const showTotal = showTotalVal === 'YES';
+
+    let customer = document.getElementById('customer-select').value;
+    if (customer === '__NEW__') {
+      if (currentUserRole !== 'superadmin') {
+        alert("Only Super Admin can create new customers.");
+        return;
+      }
+      customer = document.getElementById('new-customer-name').value.trim();
+    }
+    const address = document.getElementById('delivery-address-text').value.trim();
+
+    if (!customer || !address) { alert("Customer Name and Address required!"); return; }
+
+    const isNewCustomer = !db.customers[customer];
+    const isNewAddress = !isNewCustomer && !(db.customers[customer].addresses || []).includes(address);
+    if ((isNewCustomer || isNewAddress) && currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can add new customers or delivery addresses. Please select from existing options.");
+      return;
+    }
+
+    if (!db.customers[customer]) db.customers[customer] = { addresses: [] };
+    if (!db.customers[customer].addresses.includes(address)) db.customers[customer].addresses.push(address);
+
+    const rows = document.querySelectorAll('#items-table tbody tr');
+    if (rows.length === 0) { alert("Add at least one line item!"); return; }
+    if (rows.length > MAX_ENTRIES) { alert(`Maximum of ${MAX_ENTRIES} line entries allowed per challan!`); return; }
+
+    let items = [], qrcodesArr = [];
+    rows.forEach((row, rowIdx) => {
+      const code = row.querySelector('.item-code').value.trim() || 'ITM';
+      const desc = row.querySelector('.item-desc').value.trim() || 'Item Particular';
+      const qty = parseInt(row.querySelector('.item-qty').value) || 1;
+      const unit = row.querySelector('.item-unit').value.trim() || 'Nos';
+      let rawRemark = row.querySelector('.item-remark').value.trim() || '-';
+      
+      if (remarkType === 'Amount' && rawRemark !== '-' && !rawRemark.startsWith('₹')) {
+        rawRemark = '₹ ' + rawRemark;
+      }
+
+      items.push({ code, desc, qty, unit, remarkType, remark: rawRemark });
+
+      for (let i = 1; i <= qty; i++) {
+        const baseQR = `${dcNo}-${code}-${i}`;
+        const uniqueQR = qrcodesArr.includes(baseQR) ? `${dcNo}-${code}-R${rowIdx + 1}-${i}` : baseQR;
+        if (!db.qrcodes[uniqueQR]) {
+          db.qrcodes[uniqueQR] = { qrCode: uniqueQR, challanNo: dcNo, itemCode: code, desc, customer, location: address, status: 'QR GENERATED' };
+        } else {
+          db.qrcodes[uniqueQR].customer = customer; 
+          db.qrcodes[uniqueQR].location = address;
+          db.qrcodes[uniqueQR].desc = desc;
+        }
+        qrcodesArr.push(uniqueQR);
+      }
+    });
+
+    const isEdit = !!editingDcNo;
+
+    if (db.challans[dcNo] && db.challans[dcNo].qrcodes) {
+      db.challans[dcNo].qrcodes.forEach(oldQ => {
+        if (!qrcodesArr.includes(oldQ)) {
+          delete db.qrcodes[oldQ];
+        }
+      });
+    }
+    Object.keys(db.qrcodes).forEach(qrKey => {
+      if (db.qrcodes[qrKey].challanNo === dcNo && !qrcodesArr.includes(qrKey)) {
+        delete db.qrcodes[qrKey];
+      }
+    });
+
+    const originalCreator = isEdit ? (db.challans[dcNo].createdBy || createdBy) : createdBy;
+    const prevReturnedAt = isEdit ? db.challans[dcNo].returnedAt : undefined;
+
+    db.challans[dcNo] = {
+      challanNo: dcNo, challanType, createdBy: originalCreator, lastUpdatedBy: createdBy,
+      date: dcDate, poNo, poDate, projectName, customer, address, vehicle,
+      remarkType, showTotal, items, qrcodes: qrcodesArr,
+      status: isEdit ? db.challans[dcNo].status : 'QR GENERATED',
+      ...(prevReturnedAt ? { returnedAt: prevReturnedAt } : {})
+    };
+
+    logAudit(
+      dcNo,
+      'ALL',
+      isEdit ? 'CHALLAN EDITED' : 'CHALLAN CREATED',
+      createdBy,
+      `User "${createdBy}" ${isEdit ? 'updated' : 'created'} ${dcNo} (${challanType}) with ${qrcodesArr.length} items.`,
+      '-',
+      '-'
+    );
+    editingDcNo = null;
+    saveData();
+    showWhatsAppNotificationBanner(isEdit ? 'CHALLAN UPDATED' : 'CHALLAN GENERATED', db.challans[dcNo], createdBy, findUserMobileByName(createdBy));
+    alert(`Delivery Challan ${dcNo} successfully saved & queued for Cloud sync!`);
+    openPrintChallanTab(dcNo);
+  }
+
+  function populatePrintSiteFilter() {
+    const siteSel = document.getElementById('print-site-filter');
+    siteSel.innerHTML = '<option value="">All Sites / Addresses</option>';
+    let sites = new Set(); 
+    Object.values(db.challans).forEach(c => { 
+      if (c.address) sites.add(c.address); 
+    });
+    sites.forEach(s => siteSel.innerHTML += `<option value="${escapeAttr(s)}">${escapeAttr(s)}</option>`);
+    populatePrintChallanSelect();
+  }
+
+  function populatePrintChallanSelect() {
+    const siteFilter = document.getElementById('print-site-filter').value;
+    const sel = document.getElementById('print-dc-select');
+    sel.innerHTML = '<option value="">Choose Delivery Challan...</option>';
+    
+    let challanKeys = Object.keys(db.challans);
+    let matchingChallans = challanKeys.filter(dc => {
+      const c = db.challans[dc];
+      return (!siteFilter || c.address === siteFilter);
+    });
+
+    matchingChallans.forEach(dc => {
+      const c = db.challans[dc];
+      sel.innerHTML += `<option value="${escapeAttr(c.challanNo)}">${escapeAttr(c.challanNo)} - ${escapeAttr(c.customer)} [${escapeAttr(c.status)}]</option>`;
+    });
+
+    if (matchingChallans.length > 0) {
+      const latestChallan = matchingChallans[matchingChallans.length - 1];
+      sel.value = latestChallan;
+      loadChallanForPrint();
+    } else {
+      sel.value = "";
+      loadChallanForPrint();
+    }
+  }
+
+  function openPrintChallanTab(dcNo) { showSection('print-challan'); document.getElementById('print-dc-select').value = dcNo; loadChallanForPrint(); }
+  function loadChallanForPrint() { const dcNo = document.getElementById('print-dc-select').value; if (dcNo) renderDcPreview(dcNo, 'ORIGINAL (FOR CONSIGNEE)'); }
+
+  function renderDcPreview(dcNo, copyType) {
+    const c = db.challans[dcNo]; if (!c) return;
+    document.getElementById('dc-banner-title').innerText = (c.challanType || 'DELIVERY CHALLAN').toUpperCase();
+    document.getElementById('dc-copy-type').innerText = `(${copyType})`;
+    document.getElementById('dc-view-no').innerText = c.challanNo;
+    document.getElementById('dc-view-date').innerText = formatDate(c.date);
+    document.getElementById('dc-view-customer').innerText = c.customer;
+    document.getElementById('dc-view-address').innerText = c.address;
+    document.getElementById('dc-view-po-no').innerText = c.poNo || '-';
+    document.getElementById('dc-view-po-date').innerText = formatDate(c.poDate) || '-';
+    document.getElementById('dc-view-project').innerText = c.projectName || '-';
+    document.getElementById('dc-view-vehicle').innerText = c.vehicle || '-';
+    document.getElementById('dc-view-vehicle-bottom').innerText = c.vehicle || '-';
+    document.getElementById('dc-view-user-name').innerText = c.lastUpdatedBy || c.createdBy || '-';
+    document.getElementById('dc-table-th-remark').innerText = c.remarkType === 'Amount' ? 'Amount (₹)' : 'Remark';
+
+    const itemsBody = document.getElementById('dc-view-items-body'); itemsBody.innerHTML = '';
+    
+    let totalQty = 0;
+    let totalAmountSum = 0;
+    (c.items || []).forEach(it => {
+      totalQty += (parseInt(it.qty) || 0);
+      if (c.remarkType === 'Amount') {
+        let amtNum = parseFloat((it.remark || '').replace('₹', '').trim()) || 0;
+        totalAmountSum += amtNum;
+      }
+    });
+
+    (c.items || []).forEach((it, idx) => {
+      itemsBody.innerHTML += `<tr><td class="text-center">${idx + 1}</td><td>${escapeAttr(it.code)}</td><td>${escapeAttr(it.desc)}</td><td class="text-center">${escapeAttr(it.qty)}</td><td class="text-center">${escapeAttr(it.unit)}</td><td>${escapeAttr(it.remark || '-')}</td></tr>`;
+    });
+
+    let renderedRows = (c.items || []).length;
+    let maxDisplayRows = c.showTotal ? MAX_ENTRIES - 1 : MAX_ENTRIES;
+
+    for (let i = renderedRows + 1; i <= maxDisplayRows; i++) {
+      itemsBody.innerHTML += `<tr><td class="text-center">${i}</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>`;
+    }
+
+    if (c.showTotal) {
+      let remarkSummary = c.remarkType === 'Amount' ? `₹ ${totalAmountSum.toFixed(2)}` : `Entries: ${(c.items || []).length}`;
+      itemsBody.innerHTML += `
+        <tr class="fw-bold bg-light">
+          <td colspan="3" class="text-end">TOTAL:</td>
+          <td class="text-center">${totalQty}</td>
+          <td class="text-center">-</td>
+          <td>${escapeAttr(remarkSummary)}</td>
+        </tr>
+      `;
+    }
+  }
+
+  function triggerDcPrint(copyType) {
+    const dcNo = document.getElementById('print-dc-select').value;
+    if (!dcNo) { alert("Select Delivery Challan!"); return; }
+    renderDcPreview(dcNo, copyType);
+    document.body.className = 'mode-challan-only';
+
+    const copyShort = copyType.split(' ')[0];
+    document.title = copyShort === 'ORIGINAL' ? dcNo : `${dcNo}-${copyShort}`;
+
+    window.addEventListener('afterprint', () => {
+      document.title = DEFAULT_APP_TITLE;
+    }, { once: true });
+
+    setTimeout(() => { window.print(); }, 150);
+  }
+
+  function applyStickerConfig() {
+    const root = document.documentElement;
+    root.style.setProperty('--sticker-w', (document.getElementById('cfg-sticker-w').value || 99) + 'mm');
+    root.style.setProperty('--sticker-h', (document.getElementById('cfg-sticker-h').value || 45) + 'mm');
+    root.style.setProperty('--qr-size', (document.getElementById('cfg-qr-size').value || 35) + 'mm');
+    root.style.setProperty('--grid-gap', (document.getElementById('cfg-grid-gap').value || 2) + 'mm');
+    root.style.setProperty('--top-margin', (document.getElementById('cfg-top-margin').value || 8) + 'mm');
+    root.style.setProperty('--left-margin', (document.getElementById('cfg-left-margin').value || 5) + 'mm');
+    if (document.getElementById('qrcode-dc-select').value) {
+      loadQRCodesForPrint();
+    }
+  }
+
+  function saveStickerConfig() {
+    localStorage.setItem('SNE_STICKER_CONFIG', JSON.stringify({
+      width: document.getElementById('cfg-sticker-w').value, height: document.getElementById('cfg-sticker-h').value,
+      qrSize: document.getElementById('cfg-qr-size').value, gap: document.getElementById('cfg-grid-gap').value,
+      topMargin: document.getElementById('cfg-top-margin').value, leftMargin: document.getElementById('cfg-left-margin').value,
+      skipGridQty: document.getElementById('cfg-skip-grid-qty').value
+    }));
+    applyStickerConfig(); alert("Sticker layout saved!");
+  }
+
+  function loadStickerConfig() {
+    const saved = JSON.parse(localStorage.getItem('SNE_STICKER_CONFIG'));
+    if (saved) {
+      document.getElementById('cfg-sticker-w').value = saved.width; document.getElementById('cfg-sticker-h').value = saved.height;
+      document.getElementById('cfg-qr-size').value = saved.qrSize; document.getElementById('cfg-grid-gap').value = saved.gap;
+      document.getElementById('cfg-top-margin').value = saved.topMargin; document.getElementById('cfg-left-margin').value = saved.leftMargin;
+      if (saved.skipGridQty !== undefined) document.getElementById('cfg-skip-grid-qty').value = saved.skipGridQty;
+    }
+    applyStickerConfig();
+  }
+
+  function resetStickerConfigDefaults() {
+    localStorage.removeItem('SNE_STICKER_CONFIG');
+    document.getElementById('cfg-skip-grid-qty').value = 0;
+    loadStickerConfig();
+    alert("Reset defaults.");
+  }
+
+  function populatePrintQRCodeSelect() {
+    const sel = document.getElementById('qrcode-dc-select'); 
+    sel.innerHTML = '<option value="">Choose Challan...</option>';
+    
+    let challanKeys = Object.keys(db.challans);
+    challanKeys.forEach(dc => {
+      const c = db.challans[dc];
+      sel.innerHTML += `<option value="${escapeAttr(dc)}">${escapeAttr(dc)} - ${escapeAttr(c.customer)} (${(c.qrcodes||[]).length} QRs) [${escapeAttr(c.status)}]</option>`;
+    });
+
+    if (challanKeys.length > 0) {
+      const latestChallan = challanKeys[challanKeys.length - 1];
+      sel.value = latestChallan;
+      loadQRCodesForPrint();
+    } else {
+      sel.value = "";
+      loadQRCodesForPrint();
+    }
+  }
+
+  function openPrintQRCodesTab(dcNo) { showSection('print-qrcodes'); document.getElementById('qrcode-dc-select').value = dcNo; loadQRCodesForPrint(); }
+
+  function loadQRCodesForPrint() {
+    const dcNo = document.getElementById('qrcode-dc-select').value;
+    const printContainer = document.getElementById('printable-qrcodes');
+    printContainer.innerHTML = '';
+    if (!dcNo || !db.challans[dcNo]) return;
+
+    const c = db.challans[dcNo];
+    let qrs = c.qrcodes || [];
+    const qrSizePx = Math.round((parseInt(document.getElementById('cfg-qr-size').value) || 35) * 3.78);
+
+    const rawSkip = parseInt(document.getElementById('cfg-skip-grid-qty').value, 10) || 0;
+    const skipQty = Math.max(0, Math.min(GRID_CAPACITY - 1, rawSkip));
+    document.getElementById('cfg-skip-grid-qty').value = skipQty;
+
+    // Build slot stream: first skipQty skipped slots on sheet 1, followed by actual QR items
+    const slots = [];
+    for (let s = 0; s < skipQty; s++) {
+      slots.push({ type: 'skip', slotIndex: s + 1 });
+    }
+    qrs.forEach((qId, qrIdx) => {
+      slots.push({ type: 'qr', qId, qrIdx });
+    });
+
+    let currentPageGrid = null;
+
+    slots.forEach((slot, index) => {
+      if (index % GRID_CAPACITY === 0) {
+        currentPageGrid = document.createElement('div');
+        currentPageGrid.className = 'qrcodes-grid mb-4';
+        printContainer.appendChild(currentPageGrid);
+      }
+
+      if (slot.type === 'skip') {
+        const skipCard = document.createElement('div');
+        skipCard.className = 'label-card skip-slot';
+        skipCard.innerText = `SKIPPED SLOT #${slot.slotIndex} (Balance Used)`;
+        currentPageGrid.appendChild(skipCard);
+        return;
+      }
+
+      const qId = slot.qId;
+      if (!db.qrcodes[qId]) {
+        db.qrcodes[qId] = { qrCode: qId, challanNo: dcNo, itemCode: 'ITM', desc: 'Item Particular', customer: c.customer, location: c.address, status: 'QR GENERATED' };
+      }
+      const q = db.qrcodes[qId];
+
+      const card = document.createElement('div');
+      card.className = 'label-card';
+      
+      const uniqueDomId = `qr-sticker-${slot.qrIdx}`;
+      card.innerHTML = `
+        <div class="label-details">
+          <div class="label-desc">${escapeAttr(q.desc)}</div>
+          <div class="label-meta"><strong>Cust:</strong> ${escapeAttr(q.customer || c.customer)}</div>
+          <div class="label-meta"><strong>Loc:</strong> ${escapeAttr(q.location || c.address)}</div>
+          <div class="label-meta"><strong>DC:</strong> ${escapeAttr(dcNo)} | <strong>ID:</strong> ${escapeAttr(q.qrCode)}</div>
+        </div>
+        <div class="qr-container" id="${uniqueDomId}"></div>
+      `;
+      currentPageGrid.appendChild(card);
+
+      const qrTarget = document.getElementById(uniqueDomId);
+      if (qrTarget) {
+        qrTarget.innerHTML = '';
+        new QRCode(qrTarget, {
+          text: q.qrCode,
+          width: qrSizePx,
+          height: qrSizePx,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    });
+  }
+
+  function triggerQRCodePrint() {
+    const dcNo = document.getElementById('qrcode-dc-select').value;
+    if (!dcNo) { alert("Select Challan!"); return; }
+    document.body.className = 'mode-qrcodes-only';
+    document.title = `${dcNo}-QRCODES`;
+
+    window.addEventListener('afterprint', () => {
+      document.title = DEFAULT_APP_TITLE;
+    }, { once: true });
+
+    setTimeout(() => { window.print(); }, 250);
+  }
+
+  function editChallan(dcNo) {
+    const c = db.challans[dcNo]; if (!c) return;
+    if ((c.status === 'IN TRANSIT' || c.status === 'DELIVERED') && currentUserRole !== 'superadmin') {
+      alert(`Challan ${dcNo} is ${c.status} and locked for editing. Contact Super Admin.`);
+      return;
+    }
+    editingDcNo = dcNo; showSection('create-challan');
+    document.getElementById('form-title-text').innerText = `Edit Delivery Challan (${dcNo})`;
+    document.getElementById('new-dc-no').value = c.challanNo;
+    const creatorInput = document.getElementById('new-created-by');
+    creatorInput.value = currentUserName || c.lastUpdatedBy || c.createdBy || '';
+    if (currentUserName && currentUserRole !== 'superadmin') {
+      creatorInput.readOnly = true;
+      creatorInput.classList.add('bg-light');
+    } else {
+      creatorInput.readOnly = false;
+      creatorInput.classList.remove('bg-light');
+    }
+
+    document.getElementById('new-dc-type').value = c.challanType || '';
+    document.getElementById('new-dc-date').value = c.date;
+    document.getElementById('new-po-no').value = c.poNo || '';
+    document.getElementById('new-po-date').value = c.poDate || '';
+    document.getElementById('new-project-name').value = c.projectName || '';
+    document.getElementById('new-vehicle-no').value = c.vehicle || '';
+    document.getElementById('new-show-total').value = c.showTotal === true ? 'YES' : (c.showTotal === false ? 'NO' : '');
+    populateCustomerDropdown(); document.getElementById('customer-select').value = c.customer;
+    handleCustomerSelect(); document.getElementById('delivery-address-text').value = c.address;
+    setSelectedGlobalRemarkType(c.remarkType || 'Remark');
+    const tbody = document.querySelector('#items-table tbody'); tbody.innerHTML = '';
+    (c.items || []).forEach(it => addDcItemRow(it));
+    onGlobalRemarkTypeChange();
+  }
+
+  function deleteChallan(dcNo) {
+    const c = db.challans[dcNo];
+    if (!c) return;
+    if ((c.status === 'IN TRANSIT' || c.status === 'DELIVERED') && currentUserRole !== 'superadmin') {
+      alert(`Challan ${dcNo} is ${c.status} and locked for deletion. Contact Super Admin.`);
+      return;
+    }
+
+    let reason = '-';
+    if (currentUserRole === 'superadmin') {
+      const entered = prompt(`Enter reason for deleting challan "${dcNo}":`);
+      if (entered === null) return;
+      if (!entered.trim()) {
+        alert("Reason is required to delete a challan.");
+        return;
+      }
+      reason = entered.trim();
+    } else if (!confirm(`Delete Delivery Challan "${dcNo}"?`)) {
+      return;
+    }
+
+    (c.qrcodes || []).forEach(q => delete db.qrcodes[q]);
+    delete db.challans[dcNo];
+    logAudit(dcNo, 'ALL', 'CHALLAN DELETED', currentUserName || currentUserRole || 'Admin', `Deleted ${dcNo}. Reason: ${reason}`, '-', '-');
+    saveData(); renderDashboard();
+  }
+
+  function populateDispatchDCSelect() {
+    const sel = document.getElementById('dispatch-dc-select'); 
+    sel.innerHTML = '<option value="">Select Challan...</option>';
+    Object.keys(db.challans).forEach(dc => {
+      if (db.challans[dc].status === 'QR GENERATED') {
+        sel.innerHTML += `<option value="${escapeAttr(dc)}">${escapeAttr(dc)} - ${escapeAttr(db.challans[dc].customer)}</option>`;
+      }
+    });
+    const officerInput = document.getElementById('dispatch-officer-name');
+    if (currentUserRole === 'dispatch' && currentUserName) {
+      officerInput.value = currentUserName;
+      officerInput.readOnly = true;
+      officerInput.classList.add('bg-light');
+    } else {
+      officerInput.readOnly = false;
+      officerInput.classList.remove('bg-light');
+    }
+    loadDispatchData();
+  }
+
+  function populateSupervisorDCSelect() {
+    const sel = document.getElementById('supervisor-dc-select'); 
+    sel.innerHTML = '<option value="">Select In-Transit Challan...</option>';
+    Object.keys(db.challans).forEach(dc => {
+      if (db.challans[dc].status === 'IN TRANSIT') {
+        sel.innerHTML += `<option value="${escapeAttr(dc)}">${escapeAttr(dc)} - ${escapeAttr(db.challans[dc].customer)}</option>`;
+      }
+    });
+    const recInput = document.getElementById('supervisor-name');
+    if (currentUserRole === 'receiver' && currentUserName) {
+      recInput.value = currentUserName;
+      recInput.readOnly = true;
+      recInput.classList.add('bg-light');
+    } else {
+      recInput.readOnly = false;
+      recInput.classList.remove('bg-light');
+    }
+  }
+
+  function startScanner(role) {
+    currentScanRole = role;
+    html5QrCode = new Html5Qrcode(role === 'dispatch' ? 'reader' : 'reader-supervisor');
+    html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 250 } }, onScanSuccess);
+  }
+
+  function stopScanner() { if (html5QrCode) html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {}); }
+  function onScanSuccess(decodedText) { playScanAlert(); if (currentScanRole === 'dispatch') handleDispatchScan(decodedText, true); else handleSupervisorScan(decodedText, true); }
+
+  function handleManualDispatchScan() {
+    const val = document.getElementById('manual-qrcode-input').value.trim();
+    if (val) { playScanAlert(); handleDispatchScan(val, false); document.getElementById('manual-qrcode-input').value = ''; }
+  }
+
+  function handleDispatchScan(qrcode, isCamera) {
+    const dcNo = document.getElementById('dispatch-dc-select').value;
+    const officer = (currentUserRole === 'dispatch' && currentUserName ? currentUserName : document.getElementById('dispatch-officer-name').value).trim();
+    if (!dcNo || !officer) { if (!isCamera) alert("Select Challan and enter Officer Name!"); return; }
+
+    const item = db.qrcodes[qrcode];
+    if (!item || item.challanNo !== dcNo || item.status !== 'QR GENERATED') return;
+
+    item.status = 'DISPATCH SCANNED';
+    item.dispatchScan = { officer, time: new Date().toISOString() };
+    logAudit(dcNo, qrcode, 'DISPATCH SCAN', currentUserName || currentUserRole || 'Dispatch', 'Scanned', officer, '-');
+    saveData(); loadDispatchData();
+  }
+
+  function loadDispatchData() {
+    const dcNo = document.getElementById('dispatch-dc-select').value;
+    const tbody = document.querySelector('#dispatch-items-table tbody'); tbody.innerHTML = '';
+    const confirmBtn = document.getElementById('confirm-dispatch-btn');
+    if (!dcNo) { document.getElementById('dispatch-count').innerText = `0 / 0 Scanned`; confirmBtn.disabled = true; return; }
+
+    const challan = db.challans[dcNo]; let scanned = 0;
+    (challan.qrcodes || []).forEach(qId => {
+      const q = db.qrcodes[qId];
+      if (q) {
+        if (q.status !== 'QR GENERATED') scanned++;
+        tbody.innerHTML += `<tr><td><code>${escapeAttr(q.qrCode)}</code></td><td>${escapeAttr(q.desc)}</td><td><span class="badge bg-${q.status==='QR GENERATED'?'secondary':'warning'}">${escapeAttr(q.status)}</span></td></tr>`;
+      }
+    });
+    document.getElementById('dispatch-count').innerText = `${scanned} / ${(challan.qrcodes||[]).length} Scanned`;
+    confirmBtn.disabled = scanned !== (challan.qrcodes||[]).length;
+    document.getElementById('dispatch-lock-msg').classList.toggle('d-none', !confirmBtn.disabled);
+  }
+
+  function confirmDispatch() {
+    const dcNo = document.getElementById('dispatch-dc-select').value;
+    const officer = (currentUserRole === 'dispatch' && currentUserName ? currentUserName : document.getElementById('dispatch-officer-name').value).trim() || 'Dispatch Officer';
+    const challan = db.challans[dcNo];
+
+    challan.status = 'IN TRANSIT';
+    challan.dispatchOfficer = officer;
+    (challan.qrcodes || []).forEach(q => { if (db.qrcodes[q]) db.qrcodes[q].status = 'IN TRANSIT'; });
+    logAudit(dcNo, 'ALL', 'DISPATCH CONFIRMED', currentUserName || currentUserRole || 'Dispatch', 'Status set to IN TRANSIT', officer, '-');
+    saveData();
+    showWhatsAppNotificationBanner('CHALLAN DISPATCHED', challan, officer, findUserMobileByName(officer));
+    alert(`Dispatch confirmed for ${dcNo} by ${officer}!`); 
+    populateDispatchDCSelect(); 
+    loadDispatchData();
+  }
+
+  function handleManualSupervisorScan() {
+    const val = document.getElementById('manual-supervisor-qrcode-input').value.trim();
+    if (val) { playScanAlert(); handleSupervisorScan(val, false); document.getElementById('manual-supervisor-qrcode-input').value = ''; }
+  }
+
+  function handleSupervisorScan(qrcode, isCamera) {
+    const dcNo = document.getElementById('supervisor-dc-select').value;
+    const supervisor = (currentUserRole === 'receiver' && currentUserName ? currentUserName : document.getElementById('supervisor-name').value).trim();
+    if (!dcNo || !supervisor) { if (!isCamera) alert("Select Challan and Receiver Name!"); return; }
+
+    const item = db.qrcodes[qrcode];
+    if (!item || item.challanNo !== dcNo || item.status === 'QR GENERATED') return;
+
+    item.status = 'SITE RECEIVED';
+    item.siteScan = { supervisor, time: new Date().toISOString() };
+    logAudit(dcNo, qrcode, 'SITE SCAN', supervisor, 'Verified at site', '-', supervisor);
+    saveData(); loadSupervisorData();
+  }
+
+  function loadSupervisorData() {
+    const dcNo = document.getElementById('supervisor-dc-select').value; if (!dcNo) return;
+    const challan = db.challans[dcNo]; const tbody = document.querySelector('#supervisor-items-table tbody'); tbody.innerHTML = '';
+    let confirmed = 0;
+    (challan.qrcodes || []).forEach(qId => {
+      const q = db.qrcodes[qId];
+      if (q) {
+        if (q.status === 'SITE RECEIVED' || q.status === 'DELIVERED') confirmed++;
+        tbody.innerHTML += `<tr><td><code>${escapeAttr(q.qrCode)}</code></td><td>${escapeAttr(q.desc)}</td><td><span class="badge bg-${q.status==='DELIVERED'?'success':'info'}">${escapeAttr(q.status)}</span></td><td>${q.status==='SITE RECEIVED'?`<button class="btn btn-xs btn-outline-danger" onclick="removeSiteScan('${escapeAttr(q.qrCode)}')">Remove</button>`:''}</td></tr>`;
+      }
+    });
+    document.getElementById('supervisor-count').innerText = `Confirmed: ${confirmed} / ${(challan.qrcodes||[]).length}`;
+    const btn = document.getElementById('accept-delivery-btn');
+    btn.disabled = confirmed !== (challan.qrcodes||[]).length || challan.status === 'DELIVERED';
+    document.getElementById('acceptance-lock-msg').classList.toggle('d-none', !btn.disabled);
+  }
+
+  function removeSiteScan(qrcode) {
+    db.qrcodes[qrcode].status = 'IN TRANSIT'; db.qrcodes[qrcode].siteScan = null;
+    logAudit(db.qrcodes[qrcode].challanNo, qrcode, 'SCAN REMOVED', currentUserName || 'Supervisor', 'Reverted', '-', '-');
+    saveData(); loadSupervisorData();
+  }
+
+  function acceptDelivery() {
+    const dcNo = document.getElementById('supervisor-dc-select').value;
+    const supervisor = (currentUserRole === 'receiver' && currentUserName ? currentUserName : document.getElementById('supervisor-name').value).trim() || 'Site Supervisor';
+    const challan = db.challans[dcNo];
+    
+    challan.status = 'DELIVERED';
+    challan.siteReceiver = supervisor;
+    (challan.qrcodes || []).forEach(q => { if (db.qrcodes[q]) db.qrcodes[q].status = 'DELIVERED'; });
+    logAudit(dcNo, 'ALL', 'DELIVERY ACCEPTED', supervisor, 'Completed & Received on site', '-', supervisor);
+    saveData();
+    showWhatsAppNotificationBanner('CHALLAN RECEIVED BY USER', challan, supervisor, findUserMobileByName(supervisor));
+    alert(`Delivery Challan ${dcNo} accepted by ${supervisor}!`); 
+    populateSupervisorDCSelect(); 
+    loadSupervisorData();
+  }
+
+  function populateAuditFilters() {
+    const dcSel = document.getElementById('audit-dc-select'), custSel = document.getElementById('audit-customer-select'), addrSel = document.getElementById('audit-address-select');
+    dcSel.innerHTML = '<option value="">All Challans</option>'; custSel.innerHTML = '<option value="">All Customers</option>'; addrSel.innerHTML = '<option value="">All Addresses</option>';
+    Object.keys(db.challans).forEach(dc => dcSel.innerHTML += `<option value="${escapeAttr(dc)}">${escapeAttr(dc)}</option>`);
+    Object.keys(db.customers).forEach(c => custSel.innerHTML += `<option value="${escapeAttr(c)}">${escapeAttr(c)}</option>`);
+    Object.values(db.challans).forEach(c => { if (c.address) addrSel.innerHTML += `<option value="${escapeAttr(c.address)}">${escapeAttr(c.address)}</option>`; });
+    renderAuditTrail();
+  }
+
+  function resetAuditPageAndRender() {
+    auditCurrentPage = 1;
+    renderAuditTrail();
+  }
+
+  function goToAuditPage(page) {
+    auditCurrentPage = page;
+    renderAuditTrail();
+  }
+
+  function renderAuditPagination(totalItems, totalPages) {
+    const infoEl = document.getElementById('audit-pagination-info');
+    const ctrlEl = document.getElementById('audit-pagination-controls');
+    if (!infoEl || !ctrlEl) return;
+
+    if (totalItems === 0) {
+      infoEl.innerText = 'Showing 0 entries';
+      ctrlEl.innerHTML = '';
+      return;
+    }
+
+    const startIdx = (auditCurrentPage - 1) * AUDIT_PAGE_SIZE + 1;
+    const endIdx = Math.min(totalItems, auditCurrentPage * AUDIT_PAGE_SIZE);
+    infoEl.innerText = `Showing ${startIdx}–${endIdx} of ${totalItems} entries (Newest first, ${AUDIT_PAGE_SIZE} per page)`;
+
+    let html = `<button class="btn btn-sm btn-outline-secondary" ${auditCurrentPage <= 1 ? 'disabled' : ''} onclick="goToAuditPage(${auditCurrentPage - 1})">Prev</button>`;
+    const windowStart = Math.max(1, auditCurrentPage - 2);
+    const windowEnd = Math.min(totalPages, auditCurrentPage + 2);
+
+    for (let p = windowStart; p <= windowEnd; p++) {
+      html += `<button class="btn btn-sm ${p === auditCurrentPage ? 'btn-primary' : 'btn-outline-secondary'}" onclick="goToAuditPage(${p})">${p}</button>`;
+    }
+    html += `<button class="btn btn-sm btn-outline-secondary" ${auditCurrentPage >= totalPages ? 'disabled' : ''} onclick="goToAuditPage(${auditCurrentPage + 1})">Next</button>`;
+    ctrlEl.innerHTML = html;
+  }
+
+  function renderAuditTrail() {
+    const dcFilter = document.getElementById('audit-dc-select').value;
+    const custFilter = document.getElementById('audit-customer-select').value;
+    const addrFilter = document.getElementById('audit-address-select').value;
+    const search = document.getElementById('audit-search').value.toLowerCase();
+    const tbody = document.querySelector('#audit-table tbody'); 
+    tbody.innerHTML = '';
+
+    const filtered = (db.audit || [])
+      .filter(a => {
+        const c = db.challans[a.challanNo] || {};
+        return (!dcFilter || a.challanNo === dcFilter)
+          && (!custFilter || c.customer === custFilter)
+          && (!addrFilter || c.address === addrFilter)
+          && (!search || JSON.stringify(a).toLowerCase().includes(search));
+      })
+      .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / AUDIT_PAGE_SIZE));
+    if (auditCurrentPage > totalPages) auditCurrentPage = totalPages;
+
+    const startOffset = (auditCurrentPage - 1) * AUDIT_PAGE_SIZE;
+    const pageRows = filtered.slice(startOffset, startOffset + AUDIT_PAGE_SIZE);
+
+    pageRows.forEach(a => {
+      const dcLink = db.challans[a.challanNo] ? `<a href="#" onclick="openPrintChallanTab('${escapeAttr(a.challanNo)}'); return false;" class="text-primary fw-bold text-decoration-underline" title="Click to view full DC">${escapeAttr(a.challanNo)}</a>` : escapeAttr(a.challanNo);
+      tbody.innerHTML += `
+        <tr>
+          <td>${escapeAttr(formatDateTime(a.timestamp))}</td>
+          <td>${dcLink}</td>
+          <td><code>${escapeAttr(a.qrCode)}</code></td>
+          <td><strong>${escapeAttr(a.action)}</strong></td>
+          <td><span class="fw-semibold">${escapeAttr(a.actor)}</span></td>
+          <td><span class="text-primary fw-semibold">${escapeAttr(a.dispatchPerson || '-')}</span></td>
+          <td><span class="text-success fw-semibold">${escapeAttr(a.siteReceiver || '-')}</span></td>
+          <td><span class="badge bg-light text-dark border">${escapeAttr(a.deviceInfo)}</span></td>
+          <td>${escapeAttr(a.details)}</td>
+        </tr>
+      `;
+    });
+
+    renderAuditPagination(filtered.length, totalPages);
+  }
+
+  function logAudit(challanNo, qrCode, action, actor, details, dispatchPerson = '-', siteReceiver = '-') {
+    if (!Array.isArray(db.audit)) db.audit = [];
+    db.audit.unshift({ 
+      timestamp: new Date().toISOString(), 
+      challanNo, 
+      qrCode, 
+      action, 
+      actor, 
+      dispatchPerson: dispatchPerson !== '-' ? dispatchPerson : (db.challans[challanNo]?.dispatchOfficer || '-'), 
+      siteReceiver: siteReceiver !== '-' ? siteReceiver : (action.includes('ACCEPTED') || action.includes('SITE') ? actor : '-'),
+      deviceInfo: getDeviceDetails(), 
+      details 
+    });
+  }
+
+  function deleteAllLogs() {
+    if (currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can delete audit logs.");
+      return;
+    }
+    if (confirm("Delete non-access activity logs? (HTML access, login/logout, and restore logs will be preserved.)")) {
+      const protectedActions = new Set(['HTML PAGE ACCESSED', 'USER LOGIN', 'USER LOGOUT', 'DATABASE RESTORED']);
+      const kept = (db.audit || []).filter(entry => protectedActions.has(entry.action));
+      db.audit = kept;
+      logAudit('SYSTEM', 'ALL', 'ACTIVITY LOGS CLEARED', currentUserName || SUPERADMIN_DEFAULT_NAME, 'Cleared activity logs while preserving access/login/restore history.', '-', '-');
+      auditCurrentPage = 1;
+      saveData();
+      renderAuditTrail();
+    }
+  }
+
+  function exportAuditCSV() {
+    const ws = XLSX.utils.json_to_sheet(db.audit || []); const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "AuditTrail"); XLSX.writeFile(wb, `DC_Audit_${getLocalDateIso(new Date())}.xlsx`);
+  }
+
+  function sortDashboard(col) {
+    if (dashSortColumn === col) dashSortDirection = dashSortDirection === 'asc' ? 'desc' : 'asc';
+    else { dashSortColumn = col; dashSortDirection = 'asc'; }
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    const filterCust = document.getElementById('dash-customer-select').value;
+    const filterAddr = document.getElementById('dash-address-select').value;
+    const filterProj = document.getElementById('dash-project-select').value;
+
+    let challans = Object.values(db.challans).filter(c =>
+      (!filterCust || c.customer === filterCust)
+      && (!filterAddr || c.address === filterAddr)
+      && (!filterProj || c.projectName === filterProj)
+    );
+    challans.sort((a, b) => {
+      let v1 = dashSortColumn === 'totalUnits' ? (a.qrcodes||[]).length : (a[dashSortColumn] || '').toString().toLowerCase();
+      let v2 = dashSortColumn === 'totalUnits' ? (b.qrcodes||[]).length : (b[dashSortColumn] || '').toString().toLowerCase();
+      return (v1 < v2 ? -1 : v1 > v2 ? 1 : 0) * (dashSortDirection === 'asc' ? 1 : -1);
+    });
+
+    let totalInTransit = 0, totalDelivered = 0, totalPending = 0;
+    const tbody = document.querySelector('#challan-summary-table tbody'); tbody.innerHTML = '';
+
+    challans.forEach(c => {
+      let dispatched = 0, received = 0;
+      (c.qrcodes || []).forEach(q => {
+        const obj = db.qrcodes[q];
+        if (obj && obj.status !== 'QR GENERATED') dispatched++;
+        if (obj && obj.status === 'DELIVERED') received++;
+      });
+      if (c.status === 'IN TRANSIT') totalInTransit += (dispatched - received);
+      if (c.status === 'DELIVERED') totalDelivered += received;
+      totalPending += ((c.qrcodes||[]).length - received);
+
+      const typeBadge = (c.challanType === 'RETURNABLE CHALLAN')
+        ? `<span class="badge bg-info text-dark ms-1">Returnable</span>`
+        : `<span class="badge bg-light text-dark border ms-1">Delivery</span>`;
+
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${escapeAttr(c.challanNo)}</strong> ${typeBadge}</td>
+          <td>${escapeAttr(c.customer)}</td>
+          <td>${escapeAttr(c.projectName || '-')}</td>
+          <td>${escapeAttr(c.poNo || '-')}</td>
+          <td>${(c.qrcodes||[]).length}</td>
+          <td><span class="badge status-badge bg-${c.status==='DELIVERED'?'success':c.status==='IN TRANSIT'?'warning':'secondary'}">${escapeAttr(c.status)}</span></td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary me-1 mb-1" onclick="openPrintChallanTab('${escapeAttr(c.challanNo)}')"><i class="fa-solid fa-print me-1"></i>Print DC</button>
+            <button class="btn btn-sm btn-outline-info me-1 mb-1" onclick="openPrintQRCodesTab('${escapeAttr(c.challanNo)}')"><i class="fa-solid fa-qrcode me-1"></i>QR</button>
+            <button class="btn btn-sm btn-outline-secondary me-1 mb-1" onclick="editChallan('${escapeAttr(c.challanNo)}')"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-sm btn-outline-danger mb-1" onclick="deleteChallan('${escapeAttr(c.challanNo)}')"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>
+      `;
+    });
+
+    document.getElementById('dash-total-challans').innerText = challans.length;
+    document.getElementById('dash-intransit-units').innerText = totalInTransit;
+    document.getElementById('dash-delivered-units').innerText = totalDelivered;
+    document.getElementById('dash-pending-units').innerText = totalPending;
+  }
+
+  document.getElementById('loginModal').addEventListener('shown.bs.modal', function () {
+    document.getElementById('role-pin').focus();
+  });
+
+  window.onload = function() {
+    loadStickerConfig();
+    new bootstrap.Modal(document.getElementById('loginModal')).show();
+    loadLocalDb();
+    logAudit('SYSTEM', 'ALL', 'HTML PAGE ACCESSED', 'Guest / Pre-Login', 'HTML application loaded in browser.', '-', '-');
+    localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+    fetchCloudData(true);
+  };
+</script>
+</body>
+</html>
