@@ -8,7 +8,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
   <!-- FontAwesome Icons -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
-  
+
   <style>
     body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; }
     .sidebar { min-height: 100vh; background: #1e293b; color: #fff; }
@@ -19,7 +19,7 @@
     #reader, #reader-supervisor { width: 100%; border-radius: 8px; overflow: hidden; }
 
     .mobile-header { display: none; background: #1e293b; color: #fff; padding: 12px 16px; align-items: center; justify-content: space-between; }
-    
+
     @media (max-width: 767.98px) {
       .mobile-header { display: flex; }
       .sidebar { min-height: auto; padding: 1rem !important; }
@@ -29,11 +29,9 @@
       .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     }
 
-    /* Attractive Industrial Login Modal Styling */
+    /* Login Modal Backdrop (No External Image Fetch) */
     .login-modal-backdrop-custom {
-      background: linear-gradient(rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.92)), url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&crop=w=1200&q=80') !important;
-      background-size: cover !important;
-      background-position: center !important;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
     }
     .login-modal-content {
       background: rgba(30, 41, 59, 0.96);
@@ -275,8 +273,8 @@
   <button class="btn btn-outline-light btn-sm" onclick="toggleMobileMenu()"><i class="fa-solid fa-bars"></i> Menu</button>
 </div>
 
-<!-- Enhanced Security Modal (Password Automatically Identifies Role & User) -->
-<div class="modal fade login-modal-backdrop-custom" id="loginModal" data-bs-backdrop="static" tabindex="-1">
+<!-- Enhanced Security Modal (Password Automatically Identifies Role & User, Esc Blocked) -->
+<div class="modal fade login-modal-backdrop-custom" id="loginModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content login-modal-content">
       <div class="login-header-brand">
@@ -294,7 +292,7 @@
           <label class="form-label">Multiple Accounts Match Password — Select User</label>
           <select id="login-duplicate-user-select" class="form-select"></select>
         </div>
-        <div id="login-error" class="text-danger small fw-semibold text-center d-none mb-3"><i class="fa-solid fa-triangle-exclamation me-1"></i> Invalid password or disabled account! Please try again.</div>
+        <div id="login-error" class="text-danger small fw-semibold text-center d-none mb-3"><i class="fa-solid fa-triangle-exclamation me-1"></i> Invalid password or disabled account! Please log in to continue.</div>
         <button class="btn btn-primary w-100 py-2 fw-bold shadow-sm" onclick="authenticateUser()">
           <i class="fa-solid fa-right-to-bracket me-2"></i>Secure Log In
         </button>
@@ -307,9 +305,12 @@
   <div class="row">
     <!-- Sidebar Navigation -->
     <div class="col-md-3 col-lg-2 sidebar p-3" id="sidebar-wrapper">
-      <h4 class="text-white mb-4 d-none d-md-block"><i class="fa-solid fa-truck-fast me-2"></i>DC Flow</h4>
-      <div class="badge bg-info text-dark mb-1 w-100 py-2" id="user-role-badge">Role: Guest</div>
-      <div class="small text-light text-center mb-3" id="active-user-name-display">User: Guest</div>
+      <h4 class="text-white mb-3 d-none d-md-block"><i class="fa-solid fa-truck-fast me-2"></i>DC Flow</h4>
+      <div class="p-2 mb-3 rounded bg-dark border border-secondary text-center">
+        <div class="small text-secondary">User Name</div>
+        <div class="fw-bold text-white" id="active-user-name-display">Guest</div>
+        <span class="badge bg-info text-dark mt-1" id="user-role-badge">Role: Guest</span>
+      </div>
       <nav class="nav flex-column">
         <a class="nav-link active role-sec role-superadmin" href="#" onclick="showSection('superadmin')"><i class="fa-solid fa-user-shield me-2"></i>Super Admin Panel</a>
         <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('dashboard')"><i class="fa-solid fa-chart-line me-2"></i>Dashboard</a>
@@ -319,14 +320,15 @@
         <a class="nav-link role-sec role-superadmin role-admin role-dispatch" href="#" onclick="showSection('dispatch')"><i class="fa-solid fa-boxes-packing me-2"></i>Dispatch Scan</a>
         <a class="nav-link role-sec role-superadmin role-admin role-receiver" href="#" onclick="showSection('supervisor')"><i class="fa-solid fa-clipboard-check me-2"></i>Site Supervisor</a>
         <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('reports')"><i class="fa-solid fa-clock-rotate-left me-2"></i>Audit & Access Logs</a>
-        <a class="nav-link role-sec role-superadmin role-admin role-dispatch role-receiver" href="#" onclick="showSection('settings')"><i class="fa-solid fa-database me-2"></i>Backup & Info</a>
+        <a class="nav-link role-sec role-info" href="#" onclick="showSection('info')"><i class="fa-solid fa-circle-info me-2"></i>User & Role Info</a>
+        <a class="nav-link role-sec role-superadmin" href="#" onclick="showSection('backup')"><i class="fa-solid fa-database me-2"></i>Backup & Restore</a>
       </nav>
       <button class="btn btn-outline-light btn-sm w-100 mt-4" onclick="logout()"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</button>
     </div>
 
     <!-- Main Content Area -->
     <div class="col-md-9 col-lg-10 ms-auto p-3 p-md-4">
-      
+
       <!-- Sync Bar -->
       <div class="alert alert-light border d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 p-2 mb-3 screen-only">
         <div>
@@ -350,9 +352,9 @@
         </div>
       </div>
 
-      <!-- 0. SUPER ADMIN CONTROL PANEL -->
+      <!-- 0. SUPER ADMIN CONTROL PANEL (SEPARATE FROM BACKUP PANEL) -->
       <div id="section-superadmin" class="content-section d-none">
-        <h3 class="mb-4"><i class="fa-solid fa-user-shield me-2 text-primary"></i>Super Admin Control Center</h3>
+        <h3 class="mb-4"><i class="fa-solid fa-user-shield me-2 text-primary"></i>Super Admin Control Panel</h3>
 
         <!-- User & Password Management -->
         <div class="card p-4 mb-4 border-primary">
@@ -393,6 +395,7 @@
                   <th>Mobile No.</th>
                   <th>Date of Entry</th>
                   <th>Password / PIN</th>
+                  <th>Mistakes</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -402,60 +405,96 @@
           </div>
         </div>
 
-        <!-- Default Role PIN Mobile Numbers -->
+        <!-- Super Admin Contact Number -->
         <div class="card p-4 mb-4 border-secondary">
-          <h5 class="text-secondary mb-3"><i class="fa-solid fa-phone-volume me-2"></i>Default Role PIN Mobile Numbers (Mandatory)</h5>
-          <p class="text-muted small">Set mobile numbers for fallback default role PINs (<code>admin</code>, <code>dispatch</code>, <code>receiver</code>) and confirm Super Admin <strong>Piyush Ganore</strong> number (<code>+917030907508</code>).</p>
+          <h5 class="text-secondary mb-3"><i class="fa-solid fa-phone-volume me-2"></i>Super Admin Mobile Number (Mandatory)</h5>
+          <p class="text-muted small">Confirm Super Admin <strong>Piyush Ganore</strong> WhatsApp / mobile number (<code>+917030907508</code>). Team users should be created as named users above.</p>
           <div class="row g-3 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-4">
               <label class="form-label fw-bold">Super Admin (Piyush Ganore) <span class="text-danger">*</span></label>
               <input type="tel" id="role-mobile-superadmin" class="form-control" value="+917030907508" required />
             </div>
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Default Admin (9999) <span class="text-danger">*</span></label>
-              <input type="tel" id="role-mobile-admin" class="form-control" placeholder="+91XXXXXXXXXX" required />
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Default Dispatch (1111) <span class="text-danger">*</span></label>
-              <input type="tel" id="role-mobile-dispatch" class="form-control" placeholder="+91XXXXXXXXXX" required />
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Default Receiver (2222) <span class="text-danger">*</span></label>
-              <input type="tel" id="role-mobile-receiver" class="form-control" placeholder="+91XXXXXXXXXX" required />
-            </div>
-            <div class="col-md-12">
-              <button class="btn btn-outline-primary" onclick="saveRoleContacts()"><i class="fa-solid fa-floppy-disk me-2"></i>Save Default Role Mobile Numbers</button>
+            <div class="col-md-4">
+              <button class="btn btn-outline-primary" onclick="saveRoleContacts()"><i class="fa-solid fa-floppy-disk me-2"></i>Save Super Admin Mobile</button>
             </div>
           </div>
         </div>
 
-        <!-- Challan Status Override & Returnable Tracker -->
+        <!-- Challan Status Override (Mistakes Count +1 on Responsible Person) & Returnable Tracker -->
         <div class="card p-4 mb-4 border-warning">
-          <h5 class="text-warning-emphasis mb-3"><i class="fa-solid fa-sliders me-2"></i>Override Challan Status & Track Returnables</h5>
+          <h5 class="text-warning-emphasis mb-2"><i class="fa-solid fa-sliders me-2"></i>Override Challan Status (System Bypass → +1 Mistake Count)</h5>
+          <p class="text-muted small mb-3">Changing a challan status with a reason counts as a workflow bypass: the responsible person automatically receives <strong>+1 mistake</strong> and the report updates immediately.</p>
           <div class="row g-3 align-items-end mb-3">
-            <div class="col-md-4">
+            <div class="col-md-3">
               <label class="form-label fw-bold">Select Challan</label>
               <select id="sa-status-dc-select" class="form-select" onchange="syncSaStatusDropdown()"></select>
             </div>
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Set Challan Status</label>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Set Status</label>
               <select id="sa-status-select" class="form-select">
                 <option value="QR GENERATED">QR GENERATED</option>
                 <option value="IN TRANSIT">IN TRANSIT</option>
                 <option value="DELIVERED">DELIVERED</option>
               </select>
             </div>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Responsible Person</label>
+              <input type="text" id="sa-responsible-person" class="form-control bg-light" placeholder="Auto-detected" />
+            </div>
             <div class="col-md-3">
               <label class="form-label fw-bold">Reason / Note (Required)</label>
-              <input type="text" id="sa-status-reason" class="form-control" placeholder="Reason for status change" />
+              <input type="text" id="sa-status-reason" class="form-control" placeholder="Reason for status bypass" />
             </div>
             <div class="col-md-2">
-              <button class="btn btn-warning w-100 fw-bold" onclick="superAdminUpdateChallanStatus()"><i class="fa-solid fa-check me-1"></i>Update</button>
+              <button class="btn btn-warning w-100 fw-bold" onclick="superAdminUpdateChallanStatus()"><i class="fa-solid fa-check me-1"></i>Update (+1)</button>
             </div>
           </div>
 
+          <!-- Simultaneous Mistakes / Bypass Report -->
           <div class="mt-4">
-            <h6 class="fw-bold"><i class="fa-solid fa-rotate-left me-2 text-info"></i>Returnable Challans Tracker</h6>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold m-0"><i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>Mistakes / Bypass Report (Auto-Updated)</h6>
+              <button class="btn btn-sm btn-outline-success" onclick="exportMistakesReportExcel()"><i class="fa-solid fa-file-excel me-1"></i>Export Report</button>
+            </div>
+            <div class="table-responsive mb-3">
+              <table class="table table-bordered table-sm align-middle bg-white" id="sa-mistakes-summary-table">
+                <thead class="table-light">
+                  <tr>
+                    <th>Responsible Person</th>
+                    <th>Total Mistakes Count</th>
+                    <th>Last Challan</th>
+                    <th>Latest Reason</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-striped table-bordered table-sm align-middle bg-white" id="sa-mistakes-log-table">
+                <thead class="table-dark">
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Challan #</th>
+                    <th>Responsible Person</th>
+                    <th>New Status</th>
+                    <th>Bypass Reason</th>
+                    <th>Updated By</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Returnable Challans Tracker with Filter & Reminder -->
+          <div class="mt-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-2">
+              <h6 class="fw-bold m-0"><i class="fa-solid fa-rotate-left me-2 text-info"></i>Returnable Challans Tracker</h6>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" id="sa-returnable-pending-only" onchange="renderReturnableChallansTable()" />
+                <label class="form-check-label small fw-semibold" for="sa-returnable-pending-only">Pending Return Only</label>
+              </div>
+            </div>
             <div class="table-responsive">
               <table class="table table-bordered table-sm align-middle bg-white" id="sa-returnable-table">
                 <thead class="table-light">
@@ -492,22 +531,35 @@
         <h3 class="mb-4">Operations Dashboard</h3>
 
         <div class="card p-3 mb-4">
-          <h5><i class="fa-solid fa-filter me-2"></i>Dashboard Selection & Filters</h5>
+          <h5><i class="fa-solid fa-filter me-2"></i>Dashboard Search & Filters</h5>
           <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label fw-bold">Select Customer</label>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Search Challan / PO / Vehicle</label>
+              <input type="text" id="dash-search-input" class="form-control" placeholder="e.g. SNE-26001, PO-, MH-15..." oninput="renderDashboard()" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Status Filter</label>
+              <select id="dash-status-select" class="form-select" onchange="renderDashboard()">
+                <option value="">All Statuses</option>
+                <option value="QR GENERATED">QR GENERATED</option>
+                <option value="IN TRANSIT">IN TRANSIT</option>
+                <option value="DELIVERED">DELIVERED</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Customer</label>
               <select id="dash-customer-select" class="form-select" onchange="handleDashCustomerSelect()">
                 <option value="">All Customers</option>
               </select>
             </div>
-            <div class="col-md-4">
-              <label class="form-label fw-bold">Select Address</label>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Address</label>
               <select id="dash-address-select" class="form-select" onchange="renderDashboard()">
                 <option value="">All Addresses</option>
               </select>
             </div>
-            <div class="col-md-4">
-              <label class="form-label fw-bold">Select Project</label>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Project</label>
               <select id="dash-project-select" class="form-select" onchange="renderDashboard()">
                 <option value="">All Projects</option>
               </select>
@@ -714,7 +766,7 @@
       <!-- 3. PRINT DELIVERY CHALLAN -->
       <div id="section-print-challan" class="content-section d-none">
         <h3 class="mb-4 screen-only"><i class="fa-solid fa-print me-2"></i>Print Delivery Challan</h3>
-        
+
         <div class="card p-3 mb-4 screen-only">
           <div class="row g-3 align-items-end">
             <div class="col-md-4">
@@ -749,7 +801,7 @@
                   <p><strong>Deals in:</strong> All Sheet Metal, Air Ducting, Fabrication, SPM, Conveyor, SS & MS, Hot / Cold Water Piping</p>
                 </div>
               </div>
-              
+
               <div class="title-banner">
                 <span id="dc-banner-title">DELIVERY CHALLAN</span> <span id="dc-copy-type" class="ms-2 text-uppercase fw-bold">(ORIGINAL)</span>
               </div>
@@ -877,6 +929,7 @@
       <!-- 5. DISPATCH SCANNER -->
       <div id="section-dispatch" class="content-section d-none">
         <h3 class="mb-4">Dispatch Officer Operations</h3>
+        <div id="dispatch-scan-feedback" class="alert d-none mb-3" role="alert"></div>
         <div class="row">
           <div class="col-md-5 mb-3">
             <div class="card p-3 mb-3">
@@ -941,6 +994,7 @@
       <!-- 6. SITE SUPERVISOR -->
       <div id="section-supervisor" class="content-section d-none">
         <h3 class="mb-4">Site Supervisor Receipt Verification</h3>
+        <div id="supervisor-scan-feedback" class="alert d-none mb-3" role="alert"></div>
         <div class="row">
           <div class="col-md-5 mb-3">
             <div class="card p-3 mb-3">
@@ -968,10 +1022,17 @@
             </div>
 
             <div class="card p-3">
-              <button class="btn btn-primary w-100 btn-lg" id="accept-delivery-btn" onclick="acceptDelivery()" disabled>
-                <i class="fa-solid fa-check-double me-2"></i>Accept Delivery
+              <div class="mb-2">
+                <label class="form-label small fw-bold">Discrepancy / Short / Damage Note (Optional for Partial Acceptance)</label>
+                <input type="text" id="supervisor-discrepancy-note" class="form-control form-control-sm" placeholder="e.g. 1 unit damaged in transit, note missing QR..." />
+              </div>
+              <button class="btn btn-primary w-100 btn-lg mb-2" id="accept-delivery-btn" onclick="acceptDelivery(false)" disabled>
+                <i class="fa-solid fa-check-double me-2"></i>Accept Full Delivery
               </button>
-              <small class="text-danger d-block mt-2 text-center" id="acceptance-lock-msg">All items must be scanned before acceptance.</small>
+              <button class="btn btn-outline-warning w-100 btn-sm fw-bold" id="accept-partial-btn" onclick="acceptDelivery(true)" disabled>
+                <i class="fa-solid fa-triangle-exclamation me-1"></i>Accept With Discrepancy / Short Units
+              </button>
+              <small class="text-danger d-block mt-2 text-center" id="acceptance-lock-msg">Scan all items for full acceptance, or enter a discrepancy note for partial acceptance.</small>
             </div>
           </div>
 
@@ -1061,19 +1122,67 @@
         </div>
       </div>
 
-      <!-- 8. BACKUP & INFO DIRECTORY (ACCESSIBLE TO ALL ROLES) -->
-      <div id="section-settings" class="content-section d-none">
-        <h3 class="mb-4">Database Backup & User Info Directory</h3>
-        
+      <!-- 8A. USER & ROLE INFO DIRECTORY (ACCESSIBLE TO ALL ROLES) -->
+      <div id="section-info" class="content-section d-none">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-4">
+          <h3 class="m-0"><i class="fa-solid fa-circle-info me-2 text-primary"></i>User & Role Info Directory</h3>
+          <button class="btn btn-sm btn-outline-primary" onclick="renderInfoDirectory()"><i class="fa-solid fa-rotate me-1"></i>Refresh Info</button>
+        </div>
+
+        <div class="card p-3 mb-4 bg-light border-primary">
+          <div class="row g-2">
+            <div class="col-md-4">
+              <div class="small text-muted">Current Logged-In User</div>
+              <div class="fw-bold fs-6" id="info-current-user">Guest</div>
+            </div>
+            <div class="col-md-4">
+              <div class="small text-muted">Current Assigned Role</div>
+              <div class="fw-bold fs-6" id="info-current-role">GUEST</div>
+            </div>
+            <div class="col-md-4">
+              <div class="small text-muted">Current Device</div>
+              <div class="fw-bold fs-6" id="info-current-device">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="card p-3 text-center">
+              <div class="small text-muted">Total Users</div>
+              <h4 class="m-0 fw-bold text-primary" id="info-total-users">0</h4>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card p-3 text-center">
+              <div class="small text-muted">Active Users</div>
+              <h4 class="m-0 fw-bold text-success" id="info-active-users">0</h4>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card p-3 text-center">
+              <div class="small text-muted">Total Challans</div>
+              <h4 class="m-0 fw-bold text-dark" id="info-total-challans">0</h4>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card p-3 text-center">
+              <div class="small text-muted">Tracked QR Units</div>
+              <h4 class="m-0 fw-bold text-info" id="info-total-qrcodes">0</h4>
+            </div>
+          </div>
+        </div>
+
         <div class="card p-4 mb-4 border-info">
-          <h5 class="text-info-emphasis mb-2"><i class="fa-solid fa-address-book me-2"></i>User Directory, Role, Date of Entry & Direct Call</h5>
-          <p class="text-muted small mb-3">Accessible to all logged-in users. Tap the <strong>Call</strong> icon to dial a team member directly, or use <strong>WhatsApp</strong> to message them. Disabled accounts are clearly marked as inactive.</p>
+          <h5 class="text-info-emphasis mb-2"><i class="fa-solid fa-address-book me-2"></i>All Users, Roles, Entry Dates & Quick Contact</h5>
+          <p class="text-muted small mb-3">Accessible to all logged-in users. Tap <strong>Call</strong> to dial directly or <strong>WhatsApp</strong> to message a team member.</p>
           <div class="table-responsive">
             <table class="table table-bordered table-sm align-middle bg-white" id="info-users-directory-table">
               <thead class="table-light">
                 <tr>
                   <th>User Name</th>
                   <th>Role</th>
+                  <th>Source</th>
                   <th>Date of Entry</th>
                   <th>Mobile No.</th>
                   <th>Account Status</th>
@@ -1085,18 +1194,29 @@
           </div>
         </div>
 
-        <div class="card p-4 mb-4 border-primary">
-          <h5 class="text-primary mb-2"><i class="fa-solid fa-cloud-check me-2"></i>Cloud Database & WhatsApp Alert Info</h5>
-          <p class="text-muted small mb-0">Every device automatically pulls and saves challans, scans, users, and audit logs to your cloud database. WhatsApp alerts open pre-filled WhatsApp chats (<code>wa.me</code>) for the relevant user and Super Admin <strong>Piyush Ganore</strong> (<code>+917030907508</code>).</p>
+        <div class="card p-4 border-primary">
+          <h5 class="text-primary mb-2"><i class="fa-solid fa-building me-2"></i>System & Company Reference</h5>
+          <p class="text-muted small mb-1"><strong>Organization:</strong> SHREE NATH ENGINEERING (MIDC Ambad & Vilholi, Nashik)</p>
+          <p class="text-muted small mb-0">Every device pulls and saves challans, scans, users, and audit logs to the shared database (`localStorage` + Cloud). WhatsApp alerts open pre-filled chats for the relevant user and Super Admin <strong>Piyush Ganore</strong> (<code>+917030907508</code>).</p>
+        </div>
+      </div>
+
+      <!-- 8B. BACKUP & RESTORE PANEL (SEPARATE SUPER ADMIN PANEL) -->
+      <div id="section-backup" class="content-section d-none">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-4">
+          <h3 class="m-0"><i class="fa-solid fa-database me-2 text-success"></i>Backup & Restore Panel</h3>
+          <button class="btn btn-sm btn-outline-primary" onclick="showSection('superadmin')">
+            <i class="fa-solid fa-user-shield me-1"></i>Back to Super Admin Panel
+          </button>
         </div>
 
         <div class="card p-4 border-success">
-          <h5 class="text-success mb-3"><i class="fa-solid fa-database me-2"></i>Database Backup & Restore</h5>
-          <p class="text-muted small">All users can download a JSON backup file. Only <strong>Super Admin (Piyush Ganore)</strong> can restore a database backup file.</p>
+          <h5 class="text-success mb-2"><i class="fa-solid fa-shield-halved me-2"></i>Database Backup & Restore (Super Admin Only)</h5>
+          <p class="text-muted small mb-3">Only <strong>Super Admin (Piyush Ganore)</strong> can download or restore JSON database backups. A local pre-restore snapshot is saved automatically before restoring.</p>
           <div class="d-flex gap-3 flex-wrap">
-            <button class="btn btn-success" onclick="downloadLocalBackup()"><i class="fa-solid fa-download me-2"></i>Download Database Backup</button>
+            <button class="btn btn-success" id="btn-download-backup" onclick="downloadLocalBackup()"><i class="fa-solid fa-download me-2"></i>Download Database Backup</button>
             <input type="file" id="restore-file-input" class="d-none" accept=".json" onchange="restoreLocalBackup(event)" />
-            <button class="btn btn-outline-danger" id="btn-restore-backup" onclick="triggerRestoreBackup()"><i class="fa-solid fa-upload me-2"></i>Restore Database Backup (Super Admin Only)</button>
+            <button class="btn btn-outline-danger" id="btn-restore-backup" onclick="triggerRestoreBackup()"><i class="fa-solid fa-upload me-2"></i>Restore Database Backup</button>
           </div>
         </div>
       </div>
@@ -1118,10 +1238,7 @@
   const SUPERADMIN_DEFAULT_NAME = 'Piyush Ganore';
   const SUPERADMIN_DEFAULT_MOBILE = '+917030907508';
   const DEFAULT_ROLE_CONTACTS = {
-    superadmin: { name: SUPERADMIN_DEFAULT_NAME, mobile: SUPERADMIN_DEFAULT_MOBILE, entryDate: '2025-01-01' },
-    admin: { name: 'Default Admin', mobile: '+917030907508', entryDate: '2025-01-01' },
-    dispatch: { name: 'Default Dispatch Officer', mobile: '+917030907508', entryDate: '2025-01-01' },
-    receiver: { name: 'Default Site Receiver', mobile: '+917030907508', entryDate: '2025-01-01' }
+    superadmin: { name: SUPERADMIN_DEFAULT_NAME, mobile: SUPERADMIN_DEFAULT_MOBILE, entryDate: '2025-01-01' }
   };
 
   let db = {
@@ -1130,6 +1247,8 @@
     audit: [],
     customers: {},
     users: [],
+    mistakeCounts: {},
+    mistakeLogs: [],
     roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS))
   };
 
@@ -1154,7 +1273,7 @@
 
   const MAX_ENTRIES = 20;
   const GRID_CAPACITY = 12; // 2x6 QR sticker grid
-  const PINS = { superadmin: '15689', admin: '9999', dispatch: '1111', receiver: '2222' };
+  const PINS = { superadmin: '15689' };
   const DEFAULT_APP_TITLE = 'SHREE NATH ENGINEERING - Delivery Challan System (Cloud Sync)';
 
   function escapeAttr(str) {
@@ -1257,6 +1376,21 @@
     return `${deviceType} (${navigator.platform || 'Unknown OS'})`;
   }
 
+  function getLoginModalInstance() {
+    const modalEl = document.getElementById('loginModal');
+    return bootstrap.Modal.getOrCreateInstance(modalEl, {
+      backdrop: 'static',
+      keyboard: false
+    });
+  }
+
+  function showLoginModalLocked() {
+    document.querySelectorAll('.role-sec').forEach(el => el.classList.add('d-none'));
+    document.getElementById('user-role-badge').innerText = 'Role: Guest';
+    document.getElementById('active-user-name-display').innerText = 'Guest';
+    getLoginModalInstance().show();
+  }
+
   function getRoleContacts() {
     const rc = db.roleContacts || {};
     return {
@@ -1264,23 +1398,29 @@
         name: SUPERADMIN_DEFAULT_NAME,
         mobile: (rc.superadmin && rc.superadmin.mobile) ? rc.superadmin.mobile : SUPERADMIN_DEFAULT_MOBILE,
         entryDate: (rc.superadmin && rc.superadmin.entryDate) ? rc.superadmin.entryDate : '2025-01-01'
-      },
-      admin: {
-        name: (rc.admin && rc.admin.name) || 'Default Admin',
-        mobile: (rc.admin && rc.admin.mobile) || SUPERADMIN_DEFAULT_MOBILE,
-        entryDate: (rc.admin && rc.admin.entryDate) || '2025-01-01'
-      },
-      dispatch: {
-        name: (rc.dispatch && rc.dispatch.name) || 'Default Dispatch Officer',
-        mobile: (rc.dispatch && rc.dispatch.mobile) || SUPERADMIN_DEFAULT_MOBILE,
-        entryDate: (rc.dispatch && rc.dispatch.entryDate) || '2025-01-01'
-      },
-      receiver: {
-        name: (rc.receiver && rc.receiver.name) || 'Default Site Receiver',
-        mobile: (rc.receiver && rc.receiver.mobile) || SUPERADMIN_DEFAULT_MOBILE,
-        entryDate: (rc.receiver && rc.receiver.entryDate) || '2025-01-01'
       }
     };
+  }
+
+  function getUserMistakeCount(personName) {
+    if (!personName) return 0;
+    const key = personName.trim();
+    const fromMap = (db.mistakeCounts && db.mistakeCounts[key]) ? Number(db.mistakeCounts[key]) : 0;
+    const userObj = (db.users || []).find(u => (u.name || '').trim().toLowerCase() === key.toLowerCase());
+    const fromUser = userObj && userObj.mistakesCount ? Number(userObj.mistakesCount) : 0;
+    return Math.max(fromMap, fromUser);
+  }
+
+  function incrementUserMistakeCount(personName) {
+    const key = (personName || 'Unknown').trim();
+    if (!db.mistakeCounts || typeof db.mistakeCounts !== 'object') db.mistakeCounts = {};
+    const nextCount = getUserMistakeCount(key) + 1;
+    db.mistakeCounts[key] = nextCount;
+    const userObj = (db.users || []).find(u => (u.name || '').trim().toLowerCase() === key.toLowerCase());
+    if (userObj) {
+      userObj.mistakesCount = nextCount;
+    }
+    return nextCount;
   }
 
   function findMatchesForPassword(pin) {
@@ -1297,20 +1437,13 @@
     }
 
     const rc = getRoleContacts();
-    const roleLabels = {
-      superadmin: SUPERADMIN_DEFAULT_NAME,
-      admin: rc.admin.name || 'Administrator',
-      dispatch: rc.dispatch.name || 'Dispatch Officer',
-      receiver: rc.receiver.name || 'Site Receiver Officer'
-    };
-    const defaultRoleKey = Object.keys(PINS).find(k => PINS[k] === pin);
-    if (defaultRoleKey) {
+    if (pin === PINS.superadmin) {
       return [{
-        id: 'ROLE_' + defaultRoleKey,
-        name: roleLabels[defaultRoleKey] || defaultRoleKey.toUpperCase(),
-        role: defaultRoleKey,
-        mobile: (rc[defaultRoleKey] && rc[defaultRoleKey].mobile) || SUPERADMIN_DEFAULT_MOBILE,
-        label: `${roleLabels[defaultRoleKey]} (${defaultRoleKey.toUpperCase()})`
+        id: 'ROLE_superadmin',
+        name: SUPERADMIN_DEFAULT_NAME,
+        role: 'superadmin',
+        mobile: (rc.superadmin && rc.superadmin.mobile) || SUPERADMIN_DEFAULT_MOBILE,
+        label: `${SUPERADMIN_DEFAULT_NAME} (SUPERADMIN)`
       }];
     }
     return [];
@@ -1365,9 +1498,9 @@
       currentUserRole = chosen.role;
       currentUserName = chosen.name;
       errorEl.classList.add('d-none');
-      bootstrap.Modal.getInstance(document.getElementById('loginModal')).hide();
+      getLoginModalInstance().hide();
       document.getElementById('user-role-badge').innerText = 'Role: ' + currentUserRole.toUpperCase();
-      document.getElementById('active-user-name-display').innerText = 'User: ' + currentUserName;
+      document.getElementById('active-user-name-display').innerText = currentUserName;
 
       logAudit('SYSTEM', 'ALL', 'USER LOGIN', currentUserName, `Logged in via password as ${currentUserName} (${currentUserRole.toUpperCase()}).`, '-', '-');
       saveData();
@@ -1379,16 +1512,20 @@
 
   function applySecurityPermissions() {
     document.querySelectorAll('.role-sec').forEach(el => el.classList.add('d-none'));
-    document.querySelectorAll('.role-' + currentUserRole).forEach(el => el.classList.remove('d-none'));
-
-    const restoreBtn = document.getElementById('btn-restore-backup');
-    if (restoreBtn) {
-      restoreBtn.style.display = currentUserRole === 'superadmin' ? 'inline-block' : 'none';
+    if (currentUserRole) {
+      document.querySelectorAll('.role-' + currentUserRole).forEach(el => el.classList.remove('d-none'));
+      document.querySelectorAll('.role-info').forEach(el => el.classList.remove('d-none'));
     }
+
+    const isSuperAdmin = currentUserRole === 'superadmin';
+    const restoreBtn = document.getElementById('btn-restore-backup');
+    const downloadBtn = document.getElementById('btn-download-backup');
+    if (restoreBtn) restoreBtn.style.display = isSuperAdmin ? 'inline-block' : 'none';
+    if (downloadBtn) downloadBtn.style.display = isSuperAdmin ? 'inline-block' : 'none';
 
     const delLogsBtn = document.getElementById('btn-delete-all-logs');
     if (delLogsBtn) {
-      delLogsBtn.style.display = currentUserRole === 'superadmin' ? 'inline-block' : 'none';
+      delLogsBtn.style.display = isSuperAdmin ? 'inline-block' : 'none';
     }
 
     if (currentUserRole === 'superadmin') {
@@ -1399,6 +1536,8 @@
       showSection('dispatch');
     } else if (currentUserRole === 'receiver') {
       showSection('supervisor');
+    } else if (currentUserRole) {
+      showSection('info');
     }
   }
 
@@ -1409,16 +1548,14 @@
     }
     currentUserRole = null;
     currentUserName = null;
-    document.getElementById('user-role-badge').innerText = 'Role: Guest';
-    document.getElementById('active-user-name-display').innerText = 'User: Guest';
     document.getElementById('role-pin').value = '';
     previewPasswordIdentity();
-    new bootstrap.Modal(document.getElementById('loginModal')).show();
+    showLoginModalLocked();
   }
 
   function normalizeDbShape(target) {
     if (!target || typeof target !== 'object') {
-      return { challans: {}, qrcodes: {}, audit: [], customers: {}, users: [], roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS)) };
+      return { challans: {}, qrcodes: {}, audit: [], customers: {}, users: [], mistakeCounts: {}, mistakeLogs: [], roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS)) };
     }
     if (!target.challans) target.challans = {};
     if (!target.customers) target.customers = {};
@@ -1429,11 +1566,19 @@
     if (!Array.isArray(target.users)) {
       target.users = target.users ? Object.values(target.users) : [];
     }
-    target.roleContacts = Object.assign(JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS)), target.roleContacts || {});
-    target.roleContacts.superadmin.name = SUPERADMIN_DEFAULT_NAME;
-    if (!target.roleContacts.superadmin.mobile) {
-      target.roleContacts.superadmin.mobile = SUPERADMIN_DEFAULT_MOBILE;
+    if (!target.mistakeCounts || typeof target.mistakeCounts !== 'object') {
+      target.mistakeCounts = {};
     }
+    if (!Array.isArray(target.mistakeLogs)) {
+      target.mistakeLogs = target.mistakeLogs ? Object.values(target.mistakeLogs) : [];
+    }
+    target.roleContacts = {
+      superadmin: {
+        name: SUPERADMIN_DEFAULT_NAME,
+        mobile: (target.roleContacts && target.roleContacts.superadmin && target.roleContacts.superadmin.mobile) || SUPERADMIN_DEFAULT_MOBILE,
+        entryDate: (target.roleContacts && target.roleContacts.superadmin && target.roleContacts.superadmin.entryDate) || '2025-01-01'
+      }
+    };
 
     Object.values(target.customers).forEach(cust => {
       if (cust && !Array.isArray(cust.addresses)) {
@@ -1449,6 +1594,50 @@
       }
     });
     return target;
+  }
+
+  // Merge remote & local changes safely so concurrent edits don't overwrite unrelated records
+  function mergeDbSnapshots(remoteRaw, localRaw) {
+    const remote = normalizeDbShape(remoteRaw || {});
+    const local = normalizeDbShape(localRaw || {});
+
+    const merged = {
+      challans: Object.assign({}, remote.challans, local.challans),
+      qrcodes: Object.assign({}, remote.qrcodes, local.qrcodes),
+      customers: Object.assign({}, remote.customers, local.customers),
+      mistakeCounts: Object.assign({}, remote.mistakeCounts, local.mistakeCounts),
+      roleContacts: Object.assign({}, remote.roleContacts, local.roleContacts),
+      users: [],
+      mistakeLogs: [],
+      audit: []
+    };
+
+    const userById = new Map();
+    [...(remote.users || []), ...(local.users || [])].forEach(u => {
+      if (u && u.id) userById.set(u.id, u);
+    });
+    merged.users = Array.from(userById.values());
+
+    const seenMistakes = new Set();
+    [...(local.mistakeLogs || []), ...(remote.mistakeLogs || [])].forEach(m => {
+      const key = `${m.timestamp}|${m.challanNo}|${m.responsiblePerson}|${m.newStatus}`;
+      if (!seenMistakes.has(key)) {
+        seenMistakes.add(key);
+        merged.mistakeLogs.push(m);
+      }
+    });
+
+    const seenAudit = new Set();
+    [...(local.audit || []), ...(remote.audit || [])].forEach(a => {
+      const key = `${a.timestamp}|${a.challanNo}|${a.qrCode}|${a.action}|${a.actor}`;
+      if (!seenAudit.has(key)) {
+        seenAudit.add(key);
+        merged.audit.push(a);
+      }
+    });
+    merged.audit.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+
+    return normalizeDbShape(merged);
   }
 
   // CLOUD FETCH (PULL) WITH LOCAL CACHE FALLBACK
@@ -1506,12 +1695,13 @@
     initAppView();
   }
 
-  // DEBOUNCED & QUEUED CLOUD SAVE (PUSH) FOR RAPID SCANNING SAFETY
+  // DEBOUNCED & QUEUED CLOUD SAVE (PUSH) WITH LATEST-SNAPSHOT MERGE
   function saveData() {
     db = normalizeDbShape(db);
     localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
     renderDashboard();
     renderInfoDirectory();
+    renderMistakesReport();
 
     const statusEl = document.getElementById('sync-status');
     statusEl.className = 'text-warning';
@@ -1542,10 +1732,25 @@
     isSyncing = true;
     const statusEl = document.getElementById('sync-status');
     statusEl.className = 'text-info';
-    statusEl.innerText = 'Saving to Cloud...';
+    statusEl.innerText = 'Merging & saving to Cloud...';
 
     try {
-      const sanitizedDb = sanitizeFirebasePayload(db);
+      let payloadSnapshot = normalizeDbShape(db);
+      try {
+        const pullRes = await fetch(`${CLOUD_DB_URL}?_t=${Date.now()}`);
+        if (pullRes.ok) {
+          const remoteLatest = await pullRes.json();
+          if (remoteLatest && typeof remoteLatest === 'object') {
+            payloadSnapshot = mergeDbSnapshots(remoteLatest, payloadSnapshot);
+            db = payloadSnapshot;
+            localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+          }
+        }
+      } catch (_) {
+        // Proceed with local snapshot if pre-push pull is offline
+      }
+
+      const sanitizedDb = sanitizeFirebasePayload(payloadSnapshot);
       const res = await fetch(CLOUD_DB_URL, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -1580,11 +1785,13 @@
     const found = (db.users || []).find(u => (u.name || '').trim().toLowerCase() === name.trim().toLowerCase());
     if (found && found.mobile) return found.mobile;
     const rc = getRoleContacts();
-    const roleMatch = Object.values(rc).find(r => (r.name || '').trim().toLowerCase() === name.trim().toLowerCase());
-    return roleMatch ? roleMatch.mobile : '';
+    if (rc.superadmin && rc.superadmin.name.toLowerCase() === name.trim().toLowerCase()) {
+      return rc.superadmin.mobile || '';
+    }
+    return '';
   }
 
-  function showWhatsAppNotificationBanner(stageLabel, challan, targetUserName, targetMobile) {
+  function showWhatsAppNotificationBanner(stageLabel, challan, targetUserName, targetMobile, extraNote = '') {
     const banner = document.getElementById('whatsapp-alert-banner');
     const titleEl = document.getElementById('wa-alert-title');
     const summaryEl = document.getElementById('wa-alert-summary');
@@ -1604,6 +1811,7 @@
       `Units: ${(challan.qrcodes || []).length}`,
       `User: ${targetUserName || currentUserName || '-'}`
     ];
+    if (extraNote) msgLines.push(`Note: ${extraNote}`);
     const encodedMsg = encodeURIComponent(msgLines.join('\n'));
 
     titleEl.innerText = `${stageLabel} — Challan ${challan.challanNo}`;
@@ -1633,6 +1841,22 @@
     banner.classList.remove('d-none');
   }
 
+  function sendReturnableReminder(dcNo) {
+    const c = db.challans[dcNo];
+    if (!c) return;
+    const superAdminMobile = getRoleContacts().superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
+    const msg = [
+      `*RETURNABLE CHALLAN REMINDER*`,
+      `Challan #: *${c.challanNo}*`,
+      `Customer: ${c.customer}`,
+      `Project: ${c.projectName || '-'}`,
+      `Challan Date: ${formatDate(c.date)}`,
+      `Status: ${c.status} (Pending Return)`
+    ].join('\n');
+    window.open(`https://wa.me/${sanitizePhoneForWa(superAdminMobile)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    showWhatsAppNotificationBanner('RETURNABLE REMINDER', c, currentUserName || SUPERADMIN_DEFAULT_NAME, superAdminMobile, 'Returnable challan still pending return.');
+  }
+
   function triggerDispatchQuickAlert(channel) {
     const dcNo = document.getElementById('dispatch-dc-select').value;
     if (!dcNo || !db.challans[dcNo]) {
@@ -1641,7 +1865,7 @@
     }
     const challan = db.challans[dcNo];
     const officer = (currentUserRole === 'dispatch' && currentUserName ? currentUserName : document.getElementById('dispatch-officer-name').value).trim() || 'Dispatch Officer';
-    const officerMobile = findUserMobileByName(officer) || getRoleContacts().dispatch.mobile || SUPERADMIN_DEFAULT_MOBILE;
+    const officerMobile = findUserMobileByName(officer) || getRoleContacts().superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
     const superAdminMobile = getRoleContacts().superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
     const text = `DC Dispatch Alert: ${dcNo} | Customer: ${challan.customer} | Project: ${challan.projectName || '-'} | Vehicle: ${challan.vehicle || '-'} | Officer: ${officer}`;
 
@@ -1655,14 +1879,41 @@
     }
   }
 
+  // REPAIRED SUPER ADMIN BACKUP & RESTORE
   function downloadLocalBackup() {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db, null, 2));
-    const dlAnchorElem = document.createElement('a');
-    dlAnchorElem.setAttribute("href", dataStr);
-    dlAnchorElem.setAttribute("download", `DC_Flow_Backup_${getLocalDateIso(new Date())}.json`);
-    document.body.appendChild(dlAnchorElem);
-    dlAnchorElem.click();
-    dlAnchorElem.remove();
+    if (currentUserRole !== 'superadmin') {
+      alert("Access Denied: Only Super Admin can download database backups.");
+      return;
+    }
+
+    try {
+      const normalized = normalizeDbShape(db);
+      const jsonText = JSON.stringify(normalized, null, 2);
+      const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+
+      const dlAnchorElem = document.createElement("a");
+      dlAnchorElem.href = url;
+      dlAnchorElem.download = `DC_Flow_Backup_${getLocalDateIso(new Date())}.json`;
+      document.body.appendChild(dlAnchorElem);
+      dlAnchorElem.click();
+      dlAnchorElem.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      logAudit(
+        "SYSTEM",
+        "ALL",
+        "DATABASE BACKUP DOWNLOADED",
+        currentUserName || SUPERADMIN_DEFAULT_NAME,
+        "Downloaded JSON database backup.",
+        "-",
+        "-"
+      );
+      saveData();
+    } catch (err) {
+      console.error("Backup download error:", err);
+      alert("Failed to generate backup file: " + (err.message || "Unknown error"));
+    }
   }
 
   function triggerRestoreBackup() {
@@ -1670,36 +1921,81 @@
       alert("Access Denied: Only Super Admin can restore database backups.");
       return;
     }
-    document.getElementById('restore-file-input').click();
+    const input = document.getElementById('restore-file-input');
+    if (!input) {
+      alert("Restore file input not found.");
+      return;
+    }
+    input.value = '';
+    input.click();
   }
 
   function restoreLocalBackup(event) {
     if (currentUserRole !== 'superadmin') {
       alert("Access Denied: Only Super Admin can restore database backups.");
-      event.target.value = '';
+      if (event && event.target) event.target.value = '';
       return;
     }
-    const file = event.target.files[0];
+
+    const file = event && event.target && event.target.files ? event.target.files[0] : null;
     if (!file) return;
+
     const reader = new FileReader();
-    reader.onload = function(e) {
-      try {
-        const parsed = JSON.parse(e.target.result);
-        if (parsed && parsed.challans) {
-          localStorage.setItem('DC_FLOW_PRE_RESTORE_SNAPSHOT', JSON.stringify(db));
-          db = normalizeDbShape(parsed);
-          logAudit('SYSTEM', 'ALL', 'DATABASE RESTORED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Restored database from file "${file.name}" (pre-restore snapshot saved).`, '-', '-');
-          saveData();
-          initAppView();
-          alert("Database successfully restored from backup! A pre-restore snapshot was saved locally.");
-        } else {
-          alert("Invalid backup file format!");
-        }
-      } catch (err) {
-        alert("Error reading JSON backup file.");
-      }
+    reader.onerror = function() {
+      alert("Could not read the selected backup file.");
       event.target.value = '';
     };
+
+    reader.onload = function(e) {
+      try {
+        const rawText = e.target.result;
+        if (!rawText || typeof rawText !== 'string') {
+          alert("Backup file is empty.");
+          return;
+        }
+
+        const parsed = JSON.parse(rawText);
+        const hasKnownDbKeys =
+          parsed &&
+          typeof parsed === 'object' &&
+          !Array.isArray(parsed) &&
+          (
+            'challans' in parsed ||
+            'customers' in parsed ||
+            'qrcodes' in parsed ||
+            'audit' in parsed ||
+            'users' in parsed
+          );
+
+        if (!hasKnownDbKeys) {
+          alert("Invalid backup file format: missing expected DC Flow database structure.");
+          return;
+        }
+
+        localStorage.setItem('DC_FLOW_PRE_RESTORE_SNAPSHOT', JSON.stringify(normalizeDbShape(db)));
+        db = normalizeDbShape(parsed);
+
+        logAudit(
+          'SYSTEM',
+          'ALL',
+          'DATABASE RESTORED',
+          currentUserName || SUPERADMIN_DEFAULT_NAME,
+          `Restored database from file "${file.name}" (pre-restore snapshot saved).`,
+          '-',
+          '-'
+        );
+
+        saveData();
+        initAppView();
+        alert("Database successfully restored from backup! A pre-restore snapshot was saved locally.");
+      } catch (err) {
+        console.error("Restore error:", err);
+        alert("Error parsing JSON backup file: " + (err.message || "Invalid JSON"));
+      } finally {
+        event.target.value = '';
+      }
+    };
+
     reader.readAsText(file);
   }
 
@@ -1707,41 +2003,29 @@
   function syncRoleContactsForm() {
     const rc = getRoleContacts();
     const saEl = document.getElementById('role-mobile-superadmin');
-    const adEl = document.getElementById('role-mobile-admin');
-    const diEl = document.getElementById('role-mobile-dispatch');
-    const reEl = document.getElementById('role-mobile-receiver');
     if (saEl) saEl.value = rc.superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
-    if (adEl) adEl.value = rc.admin.mobile || '';
-    if (diEl) diEl.value = rc.dispatch.mobile || '';
-    if (reEl) reEl.value = rc.receiver.mobile || '';
   }
 
   function saveRoleContacts() {
     if (currentUserRole !== 'superadmin') {
-      alert("Only Super Admin can update role mobile numbers.");
+      alert("Only Super Admin can update Super Admin mobile number.");
       return;
     }
     const saMob = document.getElementById('role-mobile-superadmin').value.trim();
-    const adMob = document.getElementById('role-mobile-admin').value.trim();
-    const diMob = document.getElementById('role-mobile-dispatch').value.trim();
-    const reMob = document.getElementById('role-mobile-receiver').value.trim();
 
-    if (!saMob || !adMob || !diMob || !reMob) {
-      alert("Mobile numbers for all default roles (Super Admin, Admin, Dispatch, Receiver) are mandatory!");
+    if (!saMob) {
+      alert("Super Admin mobile number is mandatory!");
       return;
     }
 
     const prev = getRoleContacts();
     db.roleContacts = {
-      superadmin: { name: SUPERADMIN_DEFAULT_NAME, mobile: saMob, entryDate: prev.superadmin.entryDate || '2025-01-01' },
-      admin: { name: prev.admin.name || 'Default Admin', mobile: adMob, entryDate: prev.admin.entryDate || '2025-01-01' },
-      dispatch: { name: prev.dispatch.name || 'Default Dispatch Officer', mobile: diMob, entryDate: prev.dispatch.entryDate || '2025-01-01' },
-      receiver: { name: prev.receiver.name || 'Default Site Receiver', mobile: reMob, entryDate: prev.receiver.entryDate || '2025-01-01' }
+      superadmin: { name: SUPERADMIN_DEFAULT_NAME, mobile: saMob, entryDate: prev.superadmin.entryDate || '2025-01-01' }
     };
 
-    logAudit('SYSTEM', 'ALL', 'ROLE MOBILES UPDATED', SUPERADMIN_DEFAULT_NAME, 'Updated mandatory mobile numbers for default roles.', '-', '-');
+    logAudit('SYSTEM', 'ALL', 'SUPER ADMIN MOBILE UPDATED', SUPERADMIN_DEFAULT_NAME, 'Updated Super Admin mobile number.', '-', '-');
     saveData();
-    alert("Default role mobile numbers saved!");
+    alert("Super Admin mobile number saved!");
   }
 
   function createNamedUser() {
@@ -1777,7 +2061,7 @@
       return;
     }
 
-    const duplicatePass = (db.users || []).find(u => u.password === password);
+    const duplicatePass = (db.users || []).find(u => u.password === password) || (password === PINS.superadmin ? { name: SUPERADMIN_DEFAULT_NAME } : null);
     if (duplicatePass) {
       alert(`Password/PIN "${password}" is already assigned to "${duplicatePass.name}". Choose a unique password/PIN.`);
       return;
@@ -1791,6 +2075,7 @@
       mobile,
       entryDate: getLocalDateIso(new Date()),
       password,
+      mistakesCount: 0,
       active: true
     };
     db.users.push(newUser);
@@ -1816,7 +2101,7 @@
       alert("Password/PIN must be at least 4 characters long.");
       return;
     }
-    const conflict = (db.users || []).find(item => item.id !== userId && item.password === trimmed);
+    const conflict = (db.users || []).find(item => item.id !== userId && item.password === trimmed) || (trimmed === PINS.superadmin ? { name: SUPERADMIN_DEFAULT_NAME } : null);
     if (conflict) {
       alert(`Password "${trimmed}" is already used by "${conflict.name}".`);
       return;
@@ -1859,12 +2144,13 @@
 
     const users = db.users || [];
     if (users.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No custom users created yet. Default role PINs still work.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">No named users created yet. Create users above to log in with their own passwords.</td></tr>`;
       return;
     }
 
     users.forEach(u => {
       const isActive = u.active !== false;
+      const mCount = getUserMistakeCount(u.name);
       tbody.innerHTML += `
         <tr>
           <td class="fw-semibold">${escapeAttr(u.name)}</td>
@@ -1872,6 +2158,7 @@
           <td>${escapeAttr(u.mobile || '-')}</td>
           <td>${escapeAttr(formatDate(u.entryDate))}</td>
           <td><code>${escapeAttr(u.password)}</code></td>
+          <td><span class="badge bg-${mCount > 0 ? 'danger' : 'light text-dark border'}">${mCount}</span></td>
           <td><span class="badge bg-${isActive ? 'success' : 'danger'}">${isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
           <td>
             <button class="btn btn-xs btn-sm btn-outline-primary me-1" onclick="resetNamedUserPassword('${escapeAttr(u.id)}')">Reset Pass</button>
@@ -1884,28 +2171,42 @@
   }
 
   function renderInfoDirectory() {
-    const tbody = document.querySelector('#info-users-directory-table tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
+    const curUserEl = document.getElementById('info-current-user');
+    const curRoleEl = document.getElementById('info-current-role');
+    const curDevEl = document.getElementById('info-current-device');
+    if (curUserEl) curUserEl.innerText = currentUserName || 'Guest';
+    if (curRoleEl) curRoleEl.innerText = (currentUserRole || 'GUEST').toUpperCase();
+    if (curDevEl) curDevEl.innerText = getDeviceDetails();
 
     const rc = getRoleContacts();
     const defaultEntries = [
-      { name: SUPERADMIN_DEFAULT_NAME, role: 'SUPERADMIN', entryDate: rc.superadmin.entryDate, mobile: rc.superadmin.mobile, active: true, note: 'Default Super Admin' },
-      { name: rc.admin.name, role: 'ADMIN (DEFAULT PIN)', entryDate: rc.admin.entryDate, mobile: rc.admin.mobile, active: true, note: '' },
-      { name: rc.dispatch.name, role: 'DISPATCH (DEFAULT PIN)', entryDate: rc.dispatch.entryDate, mobile: rc.dispatch.mobile, active: true, note: '' },
-      { name: rc.receiver.name, role: 'RECEIVER (DEFAULT PIN)', entryDate: rc.receiver.entryDate, mobile: rc.receiver.mobile, active: true, note: '' }
+      { name: SUPERADMIN_DEFAULT_NAME, role: 'SUPERADMIN', source: 'Super Admin PIN', entryDate: rc.superadmin.entryDate, mobile: rc.superadmin.mobile, active: true }
     ];
 
     const customEntries = (db.users || []).map(u => ({
       name: u.name,
       role: (u.role || 'USER').toUpperCase(),
+      source: 'Created User',
       entryDate: u.entryDate || '',
       mobile: u.mobile || '',
-      active: u.active !== false,
-      note: ''
+      active: u.active !== false
     }));
 
     const allEntries = [...defaultEntries, ...customEntries];
+    const activeCount = allEntries.filter(e => e.active).length;
+
+    const totUsersEl = document.getElementById('info-total-users');
+    const actUsersEl = document.getElementById('info-active-users');
+    const totDcEl = document.getElementById('info-total-challans');
+    const totQrEl = document.getElementById('info-total-qrcodes');
+    if (totUsersEl) totUsersEl.innerText = allEntries.length;
+    if (actUsersEl) actUsersEl.innerText = activeCount;
+    if (totDcEl) totDcEl.innerText = Object.keys(db.challans || {}).length;
+    if (totQrEl) totQrEl.innerText = Object.keys(db.qrcodes || {}).length;
+
+    const tbody = document.querySelector('#info-users-directory-table tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
 
     allEntries.forEach(entry => {
       const telHref = `tel:${escapeAttr(sanitizePhoneForTel(entry.mobile))}`;
@@ -1919,6 +2220,7 @@
         <tr class="${entry.active ? '' : 'table-warning'}">
           <td class="fw-bold">${escapeAttr(entry.name)}</td>
           <td><span class="badge bg-dark">${escapeAttr(entry.role)}</span></td>
+          <td><span class="badge bg-light text-dark border">${escapeAttr(entry.source)}</span></td>
           <td>${escapeAttr(formatDate(entry.entryDate))}</td>
           <td>${escapeAttr(entry.mobile || '-')}</td>
           <td>${statusBadge}</td>
@@ -1945,13 +2247,21 @@
     if (prev && db.challans[prev]) sel.value = prev;
     syncSaStatusDropdown();
     renderReturnableChallansTable();
+    renderMistakesReport();
   }
 
   function syncSaStatusDropdown() {
     const dcNo = document.getElementById('sa-status-dc-select').value;
     const statusSel = document.getElementById('sa-status-select');
+    const respInput = document.getElementById('sa-responsible-person');
     if (dcNo && db.challans[dcNo]) {
-      statusSel.value = db.challans[dcNo].status || 'QR GENERATED';
+      const c = db.challans[dcNo];
+      statusSel.value = c.status || 'QR GENERATED';
+      if (respInput) {
+        respInput.value = c.lastUpdatedBy || c.createdBy || c.dispatchOfficer || '';
+      }
+    } else if (respInput) {
+      respInput.value = '';
     }
   }
 
@@ -1962,6 +2272,7 @@
     }
     const dcNo = document.getElementById('sa-status-dc-select').value;
     const newStatus = document.getElementById('sa-status-select').value;
+    const respInput = document.getElementById('sa-responsible-person');
     const reasonInput = document.getElementById('sa-status-reason');
     const reason = reasonInput.value.trim();
 
@@ -1976,6 +2287,9 @@
     }
 
     const challan = db.challans[dcNo];
+    const responsiblePerson = (respInput && respInput.value.trim()) || challan.lastUpdatedBy || challan.createdBy || challan.dispatchOfficer || 'Unassigned';
+    const updatedBy = currentUserName || SUPERADMIN_DEFAULT_NAME;
+
     challan.status = newStatus;
     (challan.qrcodes || []).forEach(qId => {
       if (db.qrcodes[qId]) {
@@ -1983,12 +2297,116 @@
       }
     });
 
-    logAudit(dcNo, 'ALL', 'STATUS UPDATED BY SUPER ADMIN', currentUserName || SUPERADMIN_DEFAULT_NAME, `Status set to ${newStatus}. Reason: ${reason}`, '-', '-');
+    const newMistakeTotal = incrementUserMistakeCount(responsiblePerson);
+    if (!Array.isArray(db.mistakeLogs)) db.mistakeLogs = [];
+    const mistakeEntry = {
+      timestamp: new Date().toISOString(),
+      challanNo: dcNo,
+      responsiblePerson,
+      newStatus,
+      reason,
+      updatedBy,
+      mistakesCountAfter: newMistakeTotal
+    };
+    db.mistakeLogs.unshift(mistakeEntry);
+
+    logAudit(
+      dcNo,
+      'ALL',
+      'STATUS BYPASS (+1 MISTAKE)',
+      updatedBy,
+      `Status set to ${newStatus}. Responsible: ${responsiblePerson} (Total Mistakes: ${newMistakeTotal}). Reason: ${reason}`,
+      challan.dispatchOfficer || '-',
+      challan.siteReceiver || '-'
+    );
+
     reasonInput.value = '';
     saveData();
     populateSuperAdminStatusSelect();
+    renderSuperAdminUsersTable();
     renderDashboard();
-    alert(`Challan ${dcNo} status updated to ${newStatus}.`);
+    alert(`Challan ${dcNo} updated to ${newStatus}. ${responsiblePerson} now has ${newMistakeTotal} mistake count(s) and the report is updated.`);
+  }
+
+  function renderMistakesReport() {
+    const summaryBody = document.querySelector('#sa-mistakes-summary-table tbody');
+    const logBody = document.querySelector('#sa-mistakes-log-table tbody');
+    if (!summaryBody || !logBody) return;
+
+    summaryBody.innerHTML = '';
+    logBody.innerHTML = '';
+
+    const logs = Array.isArray(db.mistakeLogs) ? db.mistakeLogs : [];
+    const countsMap = new Map();
+
+    if (db.mistakeCounts && typeof db.mistakeCounts === 'object') {
+      Object.entries(db.mistakeCounts).forEach(([person, cnt]) => {
+        countsMap.set(person, { person, count: Number(cnt) || 0, lastChallan: '-', lastReason: '-' });
+      });
+    }
+
+    logs.forEach(item => {
+      const person = item.responsiblePerson || 'Unassigned';
+      const current = countsMap.get(person) || { person, count: 0, lastChallan: '-', lastReason: '-' };
+      const existingCount = Math.max(current.count, getUserMistakeCount(person));
+      if (current.lastChallan === '-') {
+        current.lastChallan = item.challanNo || '-';
+        current.lastReason = item.reason || '-';
+      }
+      current.count = existingCount;
+      countsMap.set(person, current);
+    });
+
+    const summaryRows = Array.from(countsMap.values()).filter(r => r.count > 0).sort((a, b) => b.count - a.count);
+    if (summaryRows.length === 0) {
+      summaryBody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">No status bypass mistakes recorded yet.</td></tr>`;
+    } else {
+      summaryRows.forEach(r => {
+        summaryBody.innerHTML += `
+          <tr>
+            <td class="fw-bold">${escapeAttr(r.person)}</td>
+            <td><span class="badge bg-danger">${r.count}</span></td>
+            <td><strong>${escapeAttr(r.lastChallan)}</strong></td>
+            <td>${escapeAttr(r.lastReason)}</td>
+          </tr>
+        `;
+      });
+    }
+
+    if (logs.length === 0) {
+      logBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">No bypass entries in report.</td></tr>`;
+    } else {
+      logs.forEach(entry => {
+        logBody.innerHTML += `
+          <tr>
+            <td>${escapeAttr(formatDateTime(entry.timestamp))}</td>
+            <td><strong>${escapeAttr(entry.challanNo)}</strong></td>
+            <td class="fw-semibold text-danger">${escapeAttr(entry.responsiblePerson)}</td>
+            <td><span class="badge bg-warning text-dark">${escapeAttr(entry.newStatus)}</span></td>
+            <td>${escapeAttr(entry.reason)}</td>
+            <td>${escapeAttr(entry.updatedBy)}</td>
+          </tr>
+        `;
+      });
+    }
+  }
+
+  function exportMistakesReportExcel() {
+    if (currentUserRole !== 'superadmin') return;
+    const rows = (db.mistakeLogs || []).map((m, idx) => ({
+      "Sr. No.": idx + 1,
+      "Timestamp": formatDateTime(m.timestamp),
+      "Challan #": m.challanNo,
+      "Responsible Person": m.responsiblePerson,
+      "Total Mistakes": getUserMistakeCount(m.responsiblePerson),
+      "New Status": m.newStatus,
+      "Reason": m.reason,
+      "Updated By": m.updatedBy
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: "No bypass mistakes recorded" }]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "MistakesReport");
+    XLSX.writeFile(wb, `DC_Mistakes_Report_${getLocalDateIso(new Date())}.xlsx`);
   }
 
   function renderReturnableChallansTable() {
@@ -1996,26 +2414,33 @@
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    const returnables = Object.values(db.challans).filter(c => c.challanType === 'RETURNABLE CHALLAN');
+    const pendingOnly = !!(document.getElementById('sa-returnable-pending-only') && document.getElementById('sa-returnable-pending-only').checked);
+    const returnables = Object.values(db.challans).filter(c => {
+      if (c.challanType !== 'RETURNABLE CHALLAN') return false;
+      if (pendingOnly && c.returnedAt) return false;
+      return true;
+    });
+
     if (returnables.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No returnable challans found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No matching returnable challans found.</td></tr>`;
       return;
     }
 
     returnables.forEach(c => {
       const isReturned = !!c.returnedAt;
       tbody.innerHTML += `
-        <tr>
+        <tr class="${!isReturned ? 'table-warning' : ''}">
           <td><strong>${escapeAttr(c.challanNo)}</strong></td>
           <td>${escapeAttr(c.customer)}</td>
           <td>${escapeAttr(c.projectName || '-')}</td>
           <td>${escapeAttr(formatDate(c.date))}</td>
           <td><span class="badge bg-secondary">${escapeAttr(c.status)}</span></td>
-          <td><span class="badge bg-${isReturned ? 'success' : 'warning text-dark'}">${isReturned ? 'RETURNED (' + escapeAttr(formatDate(c.returnedAt)) + ')' : 'PENDING RETURN'}</span></td>
+          <td><span class="badge bg-${isReturned ? 'success' : 'danger'}">${isReturned ? 'RETURNED (' + escapeAttr(formatDate(c.returnedAt)) + ')' : 'PENDING RETURN'}</span></td>
           <td>
-            <button class="btn btn-xs btn-sm btn-outline-${isReturned ? 'secondary' : 'success'}" onclick="toggleChallanReturned('${escapeAttr(c.challanNo)}')">
+            <button class="btn btn-xs btn-sm btn-outline-${isReturned ? 'secondary' : 'success'} me-1" onclick="toggleChallanReturned('${escapeAttr(c.challanNo)}')">
               ${isReturned ? 'Mark Pending' : 'Mark Returned'}
             </button>
+            ${!isReturned ? `<button class="btn btn-xs btn-sm btn-outline-primary" onclick="sendReturnableReminder('${escapeAttr(c.challanNo)}')" title="WhatsApp Return Reminder"><i class="fa-brands fa-whatsapp"></i></button>` : ''}
           </td>
         </tr>
       `;
@@ -2050,7 +2475,11 @@
   }
 
   function showSection(id) {
-    if (id === 'superadmin' && currentUserRole !== 'superadmin') {
+    if (!currentUserRole) {
+      showLoginModalLocked();
+      return;
+    }
+    if ((id === 'superadmin' || id === 'backup') && currentUserRole !== 'superadmin') {
       alert("Access Denied: Super Admin privileges required.");
       return;
     }
@@ -2061,11 +2490,11 @@
     document.querySelectorAll('.content-section').forEach(el => el.classList.add('d-none'));
     const targetSection = document.getElementById('section-' + id);
     if (targetSection) targetSection.classList.remove('d-none');
-    
+
     stopScanner();
     document.getElementById('sidebar-wrapper').classList.remove('show-mobile');
 
-    if (id === 'superadmin') { syncRoleContactsForm(); renderSuperAdminUsersTable(); populateSuperAdminStatusSelect(); }
+    if (id === 'superadmin') { syncRoleContactsForm(); renderSuperAdminUsersTable(); populateSuperAdminStatusSelect(); renderMistakesReport(); }
     if (id === 'dashboard') { populateDashFilters(); renderDashboard(); }
     if (id === 'create-challan' && !editingDcNo) setupNewChallanForm();
     if (id === 'print-challan') populatePrintSiteFilter();
@@ -2073,17 +2502,37 @@
     if (id === 'dispatch') populateDispatchDCSelect();
     if (id === 'supervisor') populateSupervisorDCSelect();
     if (id === 'reports') { auditCurrentPage = 1; populateAuditFilters(); }
-    if (id === 'settings') { renderInfoDirectory(); applySecurityPermissions(); }
+    if (id === 'info') { renderInfoDirectory(); }
+    if (id === 'backup') { applySecurityPermissions(); }
   }
 
-  function playScanAlert() {
+  function playScanAlert(type = 'success') {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = ctx.createOscillator();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(900, ctx.currentTime);
-      osc.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.15);
+      if (type === 'error') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(280, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.28);
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(900, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      }
     } catch (e) {}
-    if ("vibrate" in navigator) navigator.vibrate(200);
+    if ("vibrate" in navigator) navigator.vibrate(type === 'error' ? [120, 60, 120] : 200);
+  }
+
+  function setScanFeedback(role, level, message) {
+    const el = document.getElementById(role === 'dispatch' ? 'dispatch-scan-feedback' : 'supervisor-scan-feedback');
+    if (!el) return;
+    el.className = `alert alert-${level} mb-3`;
+    el.innerHTML = message;
+    el.classList.remove('d-none');
   }
 
   function getSelectedGlobalRemarkType() {
@@ -2105,7 +2554,7 @@
     const keys = Object.keys(db.challans);
     let nextNum = keys.length + 1;
     const yearShort = new Date().getFullYear().toString().substr(-2);
-    
+
     document.getElementById('new-dc-no').value = `SNE-${yearShort}${String(nextNum).padStart(3, '0')}`;
     const creatorInput = document.getElementById('new-created-by');
     creatorInput.value = currentUserName || '';
@@ -2249,21 +2698,21 @@
         return;
       }
       const custToDel = selectedCustomerForDelete || document.getElementById('customer-select').value;
-      if (!custToDel || custToDel.startsWith('__')) { 
-        alert("Please select a valid customer from the dropdown first before clicking Delete!"); 
-        document.getElementById('customer-select').value = ''; 
-        return; 
+      if (!custToDel || custToDel.startsWith('__')) {
+        alert("Please select a valid customer from the dropdown first before clicking Delete!");
+        document.getElementById('customer-select').value = '';
+        return;
       }
       if (confirm(`Permanently delete customer "${custToDel}"?`)) {
         delete db.customers[custToDel];
-        saveData(); 
-        populateCustomerDropdown(); 
+        saveData();
+        populateCustomerDropdown();
         document.getElementById('customer-select').value = '';
         addrSelect.innerHTML = '<option value="">Select Address...</option>';
         document.getElementById('delivery-address-text').value = '';
         selectedCustomerForDelete = null;
-      } else { 
-        document.getElementById('customer-select').value = selectedCustomerForDelete || ''; 
+      } else {
+        document.getElementById('customer-select').value = selectedCustomerForDelete || '';
       }
       return;
     }
@@ -2274,12 +2723,12 @@
         document.getElementById('customer-select').value = '';
         return;
       }
-      selectedCustomerForDelete = null; 
+      selectedCustomerForDelete = null;
       newBox.style.display = 'block';
       addrSelect.innerHTML = '<option value="">Select Address...</option><option value="__NEW_ADDR__">+ Add New Address</option>';
       document.getElementById('delivery-address-text').value = '';
     } else {
-      selectedCustomerForDelete = val; 
+      selectedCustomerForDelete = val;
       newBox.style.display = 'none';
       let addrOptions = `<option value="">Select Address...</option>`;
       if (isSuperAdmin) {
@@ -2314,8 +2763,8 @@
       if (!textVal) { alert("Select or type the address to delete in the text box below!"); return; }
       if (confirm(`Delete address "${textVal}"?`)) {
         db.customers[custVal].addresses = (db.customers[custVal].addresses || []).filter(a => a !== textVal);
-        saveData(); 
-        handleCustomerSelect(); 
+        saveData();
+        handleCustomerSelect();
         document.getElementById('delivery-address-text').value = '';
       }
       return;
@@ -2381,7 +2830,7 @@
       { "Sr. No.": 2, "Item Code": "ITM-02", "DESCRIPTION": "Flexible Duct Connector", "Qty": 10, "Unit": "Mtr", "Remark/Amount Value": "1500.00" }
     ];
     const ws = XLSX.utils.json_to_sheet(sampleData);
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "LineItems");
+    const wb = XLSX.utils.book_new(); XLSX.book_append_sheet(wb, ws, "LineItems");
     XLSX.writeFile(wb, "Sample_Challan_Items.xlsx");
   }
 
@@ -2441,7 +2890,7 @@
         const workbook = XLSX.read(data, { type: 'array' });
         const jsonRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
         if (jsonRows.length === 0) { alert("Empty Excel file!"); return; }
-        
+
         let allParsedItems = [];
         jsonRows.forEach((row, idx) => {
           allParsedItems.push({
@@ -2506,7 +2955,7 @@
                 if (!db.qrcodes[uniqueQR]) {
                   db.qrcodes[uniqueQR] = { qrCode: uniqueQR, challanNo: dcNo, itemCode: it.code, desc: it.desc, customer, location: address, status: 'QR GENERATED' };
                 } else {
-                  db.qrcodes[uniqueQR].customer = customer; 
+                  db.qrcodes[uniqueQR].customer = customer;
                   db.qrcodes[uniqueQR].location = address;
                   db.qrcodes[uniqueQR].desc = it.desc;
                 }
@@ -2626,7 +3075,7 @@
       const qty = parseInt(row.querySelector('.item-qty').value) || 1;
       const unit = row.querySelector('.item-unit').value.trim() || 'Nos';
       let rawRemark = row.querySelector('.item-remark').value.trim() || '-';
-      
+
       if (remarkType === 'Amount' && rawRemark !== '-' && !rawRemark.startsWith('₹')) {
         rawRemark = '₹ ' + rawRemark;
       }
@@ -2639,7 +3088,7 @@
         if (!db.qrcodes[uniqueQR]) {
           db.qrcodes[uniqueQR] = { qrCode: uniqueQR, challanNo: dcNo, itemCode: code, desc, customer, location: address, status: 'QR GENERATED' };
         } else {
-          db.qrcodes[uniqueQR].customer = customer; 
+          db.qrcodes[uniqueQR].customer = customer;
           db.qrcodes[uniqueQR].location = address;
           db.qrcodes[uniqueQR].desc = desc;
         }
@@ -2692,9 +3141,9 @@
   function populatePrintSiteFilter() {
     const siteSel = document.getElementById('print-site-filter');
     siteSel.innerHTML = '<option value="">All Sites / Addresses</option>';
-    let sites = new Set(); 
-    Object.values(db.challans).forEach(c => { 
-      if (c.address) sites.add(c.address); 
+    let sites = new Set();
+    Object.values(db.challans).forEach(c => {
+      if (c.address) sites.add(c.address);
     });
     sites.forEach(s => siteSel.innerHTML += `<option value="${escapeAttr(s)}">${escapeAttr(s)}</option>`);
     populatePrintChallanSelect();
@@ -2704,7 +3153,7 @@
     const siteFilter = document.getElementById('print-site-filter').value;
     const sel = document.getElementById('print-dc-select');
     sel.innerHTML = '<option value="">Choose Delivery Challan...</option>';
-    
+
     let challanKeys = Object.keys(db.challans);
     let matchingChallans = challanKeys.filter(dc => {
       const c = db.challans[dc];
@@ -2746,7 +3195,7 @@
     document.getElementById('dc-table-th-remark').innerText = c.remarkType === 'Amount' ? 'Amount (₹)' : 'Remark';
 
     const itemsBody = document.getElementById('dc-view-items-body'); itemsBody.innerHTML = '';
-    
+
     let totalQty = 0;
     let totalAmountSum = 0;
     (c.items || []).forEach(it => {
@@ -2839,9 +3288,9 @@
   }
 
   function populatePrintQRCodeSelect() {
-    const sel = document.getElementById('qrcode-dc-select'); 
+    const sel = document.getElementById('qrcode-dc-select');
     sel.innerHTML = '<option value="">Choose Challan...</option>';
-    
+
     let challanKeys = Object.keys(db.challans);
     challanKeys.forEach(dc => {
       const c = db.challans[dc];
@@ -2874,7 +3323,6 @@
     const skipQty = Math.max(0, Math.min(GRID_CAPACITY - 1, rawSkip));
     document.getElementById('cfg-skip-grid-qty').value = skipQty;
 
-    // Build slot stream: first skipQty skipped slots on sheet 1, followed by actual QR items
     const slots = [];
     for (let s = 0; s < skipQty; s++) {
       slots.push({ type: 'skip', slotIndex: s + 1 });
@@ -2908,7 +3356,7 @@
 
       const card = document.createElement('div');
       card.className = 'label-card';
-      
+
       const uniqueDomId = `qr-sticker-${slot.qrIdx}`;
       card.innerHTML = `
         <div class="label-details">
@@ -3009,7 +3457,7 @@
   }
 
   function populateDispatchDCSelect() {
-    const sel = document.getElementById('dispatch-dc-select'); 
+    const sel = document.getElementById('dispatch-dc-select');
     sel.innerHTML = '<option value="">Select Challan...</option>';
     Object.keys(db.challans).forEach(dc => {
       if (db.challans[dc].status === 'QR GENERATED') {
@@ -3029,7 +3477,7 @@
   }
 
   function populateSupervisorDCSelect() {
-    const sel = document.getElementById('supervisor-dc-select'); 
+    const sel = document.getElementById('supervisor-dc-select');
     sel.innerHTML = '<option value="">Select In-Transit Challan...</option>';
     Object.keys(db.challans).forEach(dc => {
       if (db.challans[dc].status === 'IN TRANSIT') {
@@ -3045,6 +3493,7 @@
       recInput.readOnly = false;
       recInput.classList.remove('bg-light');
     }
+    loadSupervisorData();
   }
 
   function startScanner(role) {
@@ -3054,21 +3503,42 @@
   }
 
   function stopScanner() { if (html5QrCode) html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {}); }
-  function onScanSuccess(decodedText) { playScanAlert(); if (currentScanRole === 'dispatch') handleDispatchScan(decodedText, true); else handleSupervisorScan(decodedText, true); }
+  function onScanSuccess(decodedText) { if (currentScanRole === 'dispatch') handleDispatchScan(decodedText, true); else handleSupervisorScan(decodedText, true); }
 
   function handleManualDispatchScan() {
     const val = document.getElementById('manual-qrcode-input').value.trim();
-    if (val) { playScanAlert(); handleDispatchScan(val, false); document.getElementById('manual-qrcode-input').value = ''; }
+    if (val) { handleDispatchScan(val, false); document.getElementById('manual-qrcode-input').value = ''; }
   }
 
   function handleDispatchScan(qrcode, isCamera) {
     const dcNo = document.getElementById('dispatch-dc-select').value;
     const officer = (currentUserRole === 'dispatch' && currentUserName ? currentUserName : document.getElementById('dispatch-officer-name').value).trim();
-    if (!dcNo || !officer) { if (!isCamera) alert("Select Challan and enter Officer Name!"); return; }
+    if (!dcNo || !officer) {
+      playScanAlert('error');
+      setScanFeedback('dispatch', 'warning', '<i class="fa-solid fa-triangle-exclamation me-1"></i>Select a Challan and enter Dispatch Officer Name first.');
+      if (!isCamera) alert("Select Challan and enter Officer Name!");
+      return;
+    }
 
     const item = db.qrcodes[qrcode];
-    if (!item || item.challanNo !== dcNo || item.status !== 'QR GENERATED') return;
+    if (!item) {
+      playScanAlert('error');
+      setScanFeedback('dispatch', 'danger', `<i class="fa-solid fa-circle-xmark me-1"></i>Unknown QR code: <code>${escapeAttr(qrcode)}</code>`);
+      return;
+    }
+    if (item.challanNo !== dcNo) {
+      playScanAlert('error');
+      setScanFeedback('dispatch', 'danger', `<i class="fa-solid fa-circle-xmark me-1"></i>Wrong Challan: <code>${escapeAttr(qrcode)}</code> belongs to <strong>${escapeAttr(item.challanNo)}</strong>, not <strong>${escapeAttr(dcNo)}</strong>.`);
+      return;
+    }
+    if (item.status !== 'QR GENERATED') {
+      playScanAlert('error');
+      setScanFeedback('dispatch', 'warning', `<i class="fa-solid fa-copy me-1"></i>Already Scanned: <code>${escapeAttr(qrcode)}</code> (${escapeAttr(item.status)}).`);
+      return;
+    }
 
+    playScanAlert('success');
+    setScanFeedback('dispatch', 'success', `<i class="fa-solid fa-circle-check me-1"></i>Scanned <code>${escapeAttr(qrcode)}</code> — ${escapeAttr(item.desc)}`);
     item.status = 'DISPATCH SCANNED';
     item.dispatchScan = { officer, time: new Date().toISOString() };
     logAudit(dcNo, qrcode, 'DISPATCH SCAN', currentUserName || currentUserRole || 'Dispatch', 'Scanned', officer, '-');
@@ -3105,24 +3575,45 @@
     logAudit(dcNo, 'ALL', 'DISPATCH CONFIRMED', currentUserName || currentUserRole || 'Dispatch', 'Status set to IN TRANSIT', officer, '-');
     saveData();
     showWhatsAppNotificationBanner('CHALLAN DISPATCHED', challan, officer, findUserMobileByName(officer));
-    alert(`Dispatch confirmed for ${dcNo} by ${officer}!`); 
-    populateDispatchDCSelect(); 
+    alert(`Dispatch confirmed for ${dcNo} by ${officer}!`);
+    populateDispatchDCSelect();
     loadDispatchData();
   }
 
   function handleManualSupervisorScan() {
     const val = document.getElementById('manual-supervisor-qrcode-input').value.trim();
-    if (val) { playScanAlert(); handleSupervisorScan(val, false); document.getElementById('manual-supervisor-qrcode-input').value = ''; }
+    if (val) { handleSupervisorScan(val, false); document.getElementById('manual-supervisor-qrcode-input').value = ''; }
   }
 
   function handleSupervisorScan(qrcode, isCamera) {
     const dcNo = document.getElementById('supervisor-dc-select').value;
     const supervisor = (currentUserRole === 'receiver' && currentUserName ? currentUserName : document.getElementById('supervisor-name').value).trim();
-    if (!dcNo || !supervisor) { if (!isCamera) alert("Select Challan and Receiver Name!"); return; }
+    if (!dcNo || !supervisor) {
+      playScanAlert('error');
+      setScanFeedback('supervisor', 'warning', '<i class="fa-solid fa-triangle-exclamation me-1"></i>Select an In-Transit Challan and enter Receiver Name first.');
+      if (!isCamera) alert("Select Challan and Receiver Name!");
+      return;
+    }
 
     const item = db.qrcodes[qrcode];
-    if (!item || item.challanNo !== dcNo || item.status === 'QR GENERATED') return;
+    if (!item) {
+      playScanAlert('error');
+      setScanFeedback('supervisor', 'danger', `<i class="fa-solid fa-circle-xmark me-1"></i>Unknown QR code: <code>${escapeAttr(qrcode)}</code>`);
+      return;
+    }
+    if (item.challanNo !== dcNo) {
+      playScanAlert('error');
+      setScanFeedback('supervisor', 'danger', `<i class="fa-solid fa-circle-xmark me-1"></i>Wrong Challan: <code>${escapeAttr(qrcode)}</code> belongs to <strong>${escapeAttr(item.challanNo)}</strong>, not <strong>${escapeAttr(dcNo)}</strong>.`);
+      return;
+    }
+    if (item.status === 'SITE RECEIVED' || item.status === 'DELIVERED') {
+      playScanAlert('error');
+      setScanFeedback('supervisor', 'warning', `<i class="fa-solid fa-copy me-1"></i>Already Verified at Site: <code>${escapeAttr(qrcode)}</code>.`);
+      return;
+    }
 
+    playScanAlert('success');
+    setScanFeedback('supervisor', 'success', `<i class="fa-solid fa-circle-check me-1"></i>Verified at site: <code>${escapeAttr(qrcode)}</code> — ${escapeAttr(item.desc)}`);
     item.status = 'SITE RECEIVED';
     item.siteScan = { supervisor, time: new Date().toISOString() };
     logAudit(dcNo, qrcode, 'SITE SCAN', supervisor, 'Verified at site', '-', supervisor);
@@ -3130,9 +3621,21 @@
   }
 
   function loadSupervisorData() {
-    const dcNo = document.getElementById('supervisor-dc-select').value; if (!dcNo) return;
-    const challan = db.challans[dcNo]; const tbody = document.querySelector('#supervisor-items-table tbody'); tbody.innerHTML = '';
+    const dcNo = document.getElementById('supervisor-dc-select').value;
+    const tbody = document.querySelector('#supervisor-items-table tbody');
+    const fullBtn = document.getElementById('accept-delivery-btn');
+    const partialBtn = document.getElementById('accept-partial-btn');
+    if (!dcNo || !db.challans[dcNo]) {
+      tbody.innerHTML = '';
+      document.getElementById('supervisor-count').innerText = 'Confirmed: 0 / 0';
+      if (fullBtn) fullBtn.disabled = true;
+      if (partialBtn) partialBtn.disabled = true;
+      return;
+    }
+    const challan = db.challans[dcNo];
+    tbody.innerHTML = '';
     let confirmed = 0;
+    const totalQrs = (challan.qrcodes || []).length;
     (challan.qrcodes || []).forEach(qId => {
       const q = db.qrcodes[qId];
       if (q) {
@@ -3140,10 +3643,12 @@
         tbody.innerHTML += `<tr><td><code>${escapeAttr(q.qrCode)}</code></td><td>${escapeAttr(q.desc)}</td><td><span class="badge bg-${q.status==='DELIVERED'?'success':'info'}">${escapeAttr(q.status)}</span></td><td>${q.status==='SITE RECEIVED'?`<button class="btn btn-xs btn-outline-danger" onclick="removeSiteScan('${escapeAttr(q.qrCode)}')">Remove</button>`:''}</td></tr>`;
       }
     });
-    document.getElementById('supervisor-count').innerText = `Confirmed: ${confirmed} / ${(challan.qrcodes||[]).length}`;
-    const btn = document.getElementById('accept-delivery-btn');
-    btn.disabled = confirmed !== (challan.qrcodes||[]).length || challan.status === 'DELIVERED';
-    document.getElementById('acceptance-lock-msg').classList.toggle('d-none', !btn.disabled);
+    document.getElementById('supervisor-count').innerText = `Confirmed: ${confirmed} / ${totalQrs}`;
+    fullBtn.disabled = confirmed !== totalQrs || challan.status === 'DELIVERED';
+    if (partialBtn) {
+      partialBtn.disabled = confirmed === 0 || challan.status === 'DELIVERED';
+    }
+    document.getElementById('acceptance-lock-msg').classList.toggle('d-none', !fullBtn.disabled);
   }
 
   function removeSiteScan(qrcode) {
@@ -3152,19 +3657,46 @@
     saveData(); loadSupervisorData();
   }
 
-  function acceptDelivery() {
+  function acceptDelivery(isPartial = false) {
     const dcNo = document.getElementById('supervisor-dc-select').value;
+    if (!dcNo || !db.challans[dcNo]) return;
     const supervisor = (currentUserRole === 'receiver' && currentUserName ? currentUserName : document.getElementById('supervisor-name').value).trim() || 'Site Supervisor';
+    const noteEl = document.getElementById('supervisor-discrepancy-note');
+    const note = (noteEl ? noteEl.value : '').trim();
+
+    if (isPartial && !note) {
+      alert("Please enter a discrepancy / short / damage note before accepting with discrepancy.");
+      if (noteEl) noteEl.focus();
+      return;
+    }
+
     const challan = db.challans[dcNo];
-    
+    const totalCount = (challan.qrcodes || []).length;
+    const confirmedCount = (challan.qrcodes || []).filter(qId => db.qrcodes[qId] && (db.qrcodes[qId].status === 'SITE RECEIVED' || db.qrcodes[qId].status === 'DELIVERED')).length;
+
     challan.status = 'DELIVERED';
     challan.siteReceiver = supervisor;
-    (challan.qrcodes || []).forEach(q => { if (db.qrcodes[q]) db.qrcodes[q].status = 'DELIVERED'; });
-    logAudit(dcNo, 'ALL', 'DELIVERY ACCEPTED', supervisor, 'Completed & Received on site', '-', supervisor);
+    if (isPartial || confirmedCount < totalCount) {
+      challan.deliveryDiscrepancy = note || `Partial receipt: ${confirmedCount}/${totalCount} units scanned`;
+    }
+
+    (challan.qrcodes || []).forEach(qId => {
+      const qObj = db.qrcodes[qId];
+      if (qObj && qObj.status === 'SITE RECEIVED') {
+        qObj.status = 'DELIVERED';
+      }
+    });
+
+    const detailMsg = (isPartial || confirmedCount < totalCount)
+      ? `Delivered with discrepancy (${confirmedCount}/${totalCount} units scanned). Note: ${challan.deliveryDiscrepancy}`
+      : 'Completed & Received on site';
+
+    logAudit(dcNo, 'ALL', (isPartial || confirmedCount < totalCount) ? 'DELIVERY ACCEPTED (DISCREPANCY)' : 'DELIVERY ACCEPTED', supervisor, detailMsg, '-', supervisor);
+    if (noteEl) noteEl.value = '';
     saveData();
-    showWhatsAppNotificationBanner('CHALLAN RECEIVED BY USER', challan, supervisor, findUserMobileByName(supervisor));
-    alert(`Delivery Challan ${dcNo} accepted by ${supervisor}!`); 
-    populateSupervisorDCSelect(); 
+    showWhatsAppNotificationBanner((isPartial || confirmedCount < totalCount) ? 'DELIVERY WITH DISCREPANCY' : 'CHALLAN RECEIVED BY USER', challan, supervisor, findUserMobileByName(supervisor), challan.deliveryDiscrepancy || '');
+    alert(`Delivery Challan ${dcNo} recorded by ${supervisor}!`);
+    populateSupervisorDCSelect();
     loadSupervisorData();
   }
 
@@ -3218,7 +3750,7 @@
     const custFilter = document.getElementById('audit-customer-select').value;
     const addrFilter = document.getElementById('audit-address-select').value;
     const search = document.getElementById('audit-search').value.toLowerCase();
-    const tbody = document.querySelector('#audit-table tbody'); 
+    const tbody = document.querySelector('#audit-table tbody');
     tbody.innerHTML = '';
 
     const filtered = (db.audit || [])
@@ -3259,16 +3791,16 @@
 
   function logAudit(challanNo, qrCode, action, actor, details, dispatchPerson = '-', siteReceiver = '-') {
     if (!Array.isArray(db.audit)) db.audit = [];
-    db.audit.unshift({ 
-      timestamp: new Date().toISOString(), 
-      challanNo, 
-      qrCode, 
-      action, 
-      actor, 
-      dispatchPerson: dispatchPerson !== '-' ? dispatchPerson : (db.challans[challanNo]?.dispatchOfficer || '-'), 
+    db.audit.unshift({
+      timestamp: new Date().toISOString(),
+      challanNo,
+      qrCode,
+      action,
+      actor,
+      dispatchPerson: dispatchPerson !== '-' ? dispatchPerson : (db.challans[challanNo]?.dispatchOfficer || '-'),
       siteReceiver: siteReceiver !== '-' ? siteReceiver : (action.includes('ACCEPTED') || action.includes('SITE') ? actor : '-'),
-      deviceInfo: getDeviceDetails(), 
-      details 
+      deviceInfo: getDeviceDetails(),
+      details
     });
   }
 
@@ -3300,15 +3832,25 @@
   }
 
   function renderDashboard() {
+    const searchQ = (document.getElementById('dash-search-input') ? document.getElementById('dash-search-input').value : '').trim().toLowerCase();
+    const filterStatus = document.getElementById('dash-status-select') ? document.getElementById('dash-status-select').value : '';
     const filterCust = document.getElementById('dash-customer-select').value;
     const filterAddr = document.getElementById('dash-address-select').value;
     const filterProj = document.getElementById('dash-project-select').value;
 
-    let challans = Object.values(db.challans).filter(c =>
-      (!filterCust || c.customer === filterCust)
-      && (!filterAddr || c.address === filterAddr)
-      && (!filterProj || c.projectName === filterProj)
-    );
+    let challans = Object.values(db.challans).filter(c => {
+      const matchesSearch = !searchQ ||
+        (c.challanNo || '').toLowerCase().includes(searchQ) ||
+        (c.poNo || '').toLowerCase().includes(searchQ) ||
+        (c.vehicle || '').toLowerCase().includes(searchQ) ||
+        (c.customer || '').toLowerCase().includes(searchQ) ||
+        (c.projectName || '').toLowerCase().includes(searchQ);
+      return matchesSearch
+        && (!filterStatus || c.status === filterStatus)
+        && (!filterCust || c.customer === filterCust)
+        && (!filterAddr || c.address === filterAddr)
+        && (!filterProj || c.projectName === filterProj);
+    });
     challans.sort((a, b) => {
       let v1 = dashSortColumn === 'totalUnits' ? (a.qrcodes||[]).length : (a[dashSortColumn] || '').toString().toLowerCase();
       let v2 = dashSortColumn === 'totalUnits' ? (b.qrcodes||[]).length : (b[dashSortColumn] || '').toString().toLowerCase();
@@ -3361,14 +3903,28 @@
     document.getElementById('role-pin').focus();
   });
 
+  document.getElementById('loginModal').addEventListener('hide.bs.modal', function (event) {
+    if (!currentUserRole) {
+      event.preventDefault();
+      document.getElementById('login-error').classList.remove('d-none');
+      document.getElementById('role-pin').focus();
+    }
+  });
+
   window.onload = function() {
     loadStickerConfig();
-    new bootstrap.Modal(document.getElementById('loginModal')).show();
     loadLocalDb();
     logAudit('SYSTEM', 'ALL', 'HTML PAGE ACCESSED', 'Guest / Pre-Login', 'HTML application loaded in browser.', '-', '-');
     localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+    showLoginModalLocked();
     fetchCloudData(true);
   };
 </script>
 </body>
 </html>
+```[cite: 1]
+
+### What Was Removed
+* Removed `admin: '9999'`, `dispatch: '1111'`, and `receiver: '2222'` from `PINS`[cite: 1].
+* Removed `admin`, `dispatch`, and `receiver` entries from `DEFAULT_ROLE_CONTACTS`, `getRoleContacts()`, `findMatchesForPassword()`, and `renderInfoDirectory()`[cite: 1].
+* Removed the Admin, Dispatch, and Receiver PIN mobile fields from the Super Admin panel, keeping Super Admin (`15689`, **Piyush Ganore**) and named users created in **Create & Manage Named Users**[cite: 1].
