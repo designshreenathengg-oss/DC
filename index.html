@@ -280,7 +280,7 @@
       <div class="login-header-brand">
         <img src="LOGO.png" alt="Company Logo" class="login-logo-img" onerror="this.style.display='none'" />
         <h4 class="fw-bold mb-1" style="font-size: 1.25rem; letter-spacing: 0.5px;">SHREE NATH ENGINEERING</h4>
-        <p class="text-muted small mb-0"><i class="fa-solid fa-industry me-1 text-primary"></i>SPM, Ducting, Conveyor & Automobile Fabrication</p>
+        <p class="text-white small mb-0"><i class="fa-solid fa-industry me-1 text-primary"></i>SPM, Ducting, Conveyor & Automobile Fabrication</p>
       </div>
       <div class="modal-body p-4">
         <div class="mb-3">
@@ -321,7 +321,6 @@
         <a class="nav-link role-sec role-superadmin role-admin role-receiver" href="#" onclick="showSection('supervisor')"><i class="fa-solid fa-clipboard-check me-2"></i>Site Supervisor</a>
         <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('reports')"><i class="fa-solid fa-clock-rotate-left me-2"></i>Audit & Access Logs</a>
         <a class="nav-link role-sec role-info" href="#" onclick="showSection('info')"><i class="fa-solid fa-circle-info me-2"></i>User & Role Info</a>
-        <a class="nav-link role-sec role-superadmin" href="#" onclick="showSection('backup')"><i class="fa-solid fa-database me-2"></i>Backup & Restore</a>
       </nav>
       <button class="btn btn-outline-light btn-sm w-100 mt-4" onclick="logout()"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</button>
     </div>
@@ -341,25 +340,48 @@
         </div>
       </div>
 
-      <!-- WhatsApp Notification Alert Banner (Per-User & Super Admin +917030907508) -->
+      <!-- WhatsApp Notification Alert Banner (With Optional Direct Link Support) -->
       <div id="whatsapp-alert-banner" class="alert alert-success border-success d-none screen-only mb-3" role="alert">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
-          <div>
+          <div class="flex-grow-1 w-100">
             <div class="fw-bold"><i class="fa-brands fa-whatsapp me-2 fs-5"></i><span id="wa-alert-title">WhatsApp Notification Ready</span></div>
             <div class="small mt-1" id="wa-alert-summary"></div>
+            <div class="mt-2">
+              <label class="form-label small fw-bold mb-1">Optional Direct PDF / Cloud Link (appended to WhatsApp message):</label>
+              <input type="url" id="wa-direct-link-input" class="form-control form-control-sm bg-white" placeholder="https://drive.google.com/... or https://storage-link/challan.pdf" oninput="refreshWhatsAppBannerLink()" />
+            </div>
+            <textarea id="wa-alert-message-preview" class="form-control form-control-sm mt-2 bg-white" rows="4" readonly></textarea>
           </div>
-          <div class="d-flex flex-wrap gap-2" id="wa-alert-actions"></div>
+          <div class="d-flex flex-column gap-2" id="wa-alert-actions"></div>
         </div>
       </div>
 
-      <!-- 0. SUPER ADMIN CONTROL PANEL (SEPARATE FROM BACKUP PANEL) -->
+      <!-- 0. SUPER ADMIN CONTROL PANEL -->
       <div id="section-superadmin" class="content-section d-none">
         <h3 class="mb-4"><i class="fa-solid fa-user-shield me-2 text-primary"></i>Super Admin Control Panel</h3>
+
+        <!-- Backup & Restore Database (Super Admin Only) -->
+        <div class="card p-4 mb-4 border-success">
+          <h5 class="text-success mb-2"><i class="fa-solid fa-database me-2"></i>Backup & Restore Full System Database</h5>
+          <p class="text-muted small mb-3">Download a complete JSON snapshot of all challans, QR items, customers, users, mistakes, and audit logs, or restore from a saved backup file and sync to Cloud.</p>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <button class="btn btn-success w-100 fw-bold" onclick="downloadDatabaseBackup()"><i class="fa-solid fa-download me-2"></i>Download JSON Backup</button>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small fw-bold mb-1">Select Backup JSON File to Restore</label>
+              <input type="file" id="sa-restore-file-input" class="form-control" accept=".json,application/json" />
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-danger w-100 fw-bold" onclick="restoreDatabaseBackup()"><i class="fa-solid fa-upload me-2"></i>Restore Backup</button>
+            </div>
+          </div>
+        </div>
 
         <!-- User & Password Management -->
         <div class="card p-4 mb-4 border-primary">
           <h5 class="text-primary mb-3"><i class="fa-solid fa-users-gear me-2"></i>Create & Manage Named Users (Mandatory Mobile & Password)</h5>
-          <p class="text-muted small">Default Super Admin: <strong>Piyush Ganore</strong> (PIN: <code>15689</code>, WhatsApp/Mobile: <code>+917030907508</code>). Minimum 4 characters for passwords/PINs and valid mobile number required when creating a user.</p>
+          <p class="text-muted small">Default Super Admin: <strong>Piyush Ganore</strong> (PIN: <code>15689</code>, WhatsApp/Mobile: <code>+917030907508</code>). Minimum 4 characters for passwords/PINs and valid mobile number required when creating or editing a user.</p>
           <div class="row g-3 mb-3">
             <div class="col-md-3">
               <label class="form-label fw-bold">User Full Name <span class="text-danger">*</span></label>
@@ -658,7 +680,7 @@
               <input type="text" id="new-dc-no" class="form-control bg-light fw-bold text-primary" readonly />
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-bold">User Name <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold">DC Creator / User Name <span class="text-danger">*</span></label>
               <input type="text" id="new-created-by" class="form-control border-primary" placeholder="Auto-filled from login" required />
             </div>
             <div class="col-md-3">
@@ -691,15 +713,32 @@
               <label class="form-label">New Customer Name</label>
               <input type="text" id="new-customer-name" class="form-control" placeholder="Enter Company Name" />
             </div>
+
+            <!-- Receiver Selection + Compulsory Manual Name & Number Option -->
             <div class="col-md-4">
+              <label class="form-label fw-bold text-success">Receiver Source <span class="text-danger">*</span></label>
+              <select id="new-receiver-select" class="form-select border-success fw-semibold" onchange="handleReceiverSelect()">
+                <option value="">Select Receiver...</option>
+              </select>
+            </div>
+            <div class="col-md-4" id="manual-receiver-name-box" style="display: none;">
+              <label class="form-label fw-bold text-danger">Manual Receiver Name <span class="text-danger">*</span></label>
+              <input type="text" id="new-manual-receiver-name" class="form-control border-danger" placeholder="Enter Receiver Full Name" oninput="syncManualReceiverPreview()" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold" id="receiver-mobile-label">Receiver Mobile No. <span class="text-danger">*</span></label>
+              <input type="tel" id="new-receiver-mobile" class="form-control bg-light" placeholder="Select receiver or enter mobile" readonly />
+            </div>
+
+            <div class="col-md-3">
               <label class="form-label fw-bold">Project Name <span class="text-danger">*</span></label>
               <input type="text" id="new-project-name" class="form-control border-primary" placeholder="e.g. Site Expansion" required />
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
               <label class="form-label fw-bold">Vehicle No. <span class="text-danger">*</span></label>
               <input type="text" id="new-vehicle-no" class="form-control border-primary" placeholder="MH-15-AB-1234" required />
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
               <label class="form-label fw-bold text-primary">Show Total / Summary Row in DC Print <span class="text-danger">*</span></label>
               <select id="new-show-total" class="form-select fw-semibold border-primary" required>
                 <option value="">SELECT</option>
@@ -756,9 +795,10 @@
               <tbody></tbody>
             </table>
           </div>
-          <div class="d-flex gap-2">
+          <div class="d-flex flex-wrap gap-2">
             <button class="btn btn-outline-secondary" id="add-item-btn" onclick="addDcItemRow()"><i class="fa-solid fa-plus me-2"></i>Add Line Item</button>
-            <button class="btn btn-primary" onclick="generateDeliveryChallan()"><i class="fa-solid fa-floppy-disk me-2"></i>Save Delivery Challan</button>
+            <button class="btn btn-primary" onclick="generateDeliveryChallan(false)"><i class="fa-solid fa-floppy-disk me-2"></i>Save Delivery Challan</button>
+            <button class="btn btn-success" onclick="generateDeliveryChallan(true)"><i class="fa-brands fa-whatsapp me-2"></i>Save, Print/PDF & Share WhatsApp to Receiver</button>
           </div>
         </div>
       </div>
@@ -781,10 +821,11 @@
                 <option value="">Choose a Delivery Challan...</option>
               </select>
             </div>
-            <div class="col-md-4 d-flex gap-2">
-              <button class="btn btn-dark flex-grow-1" onclick="triggerDcPrint('ORIGINAL (FOR CONSIGNEE)')"><i class="fa-solid fa-print me-1"></i>Original</button>
+            <div class="col-md-4 d-flex flex-wrap gap-2">
+              <button class="btn btn-dark flex-grow-1" onclick="triggerDcPrint('ORIGINAL (FOR CONSIGNEE)')"><i class="fa-solid fa-print me-1"></i>Original / PDF</button>
               <button class="btn btn-outline-dark flex-grow-1" onclick="triggerDcPrint('DUPLICATE (FOR TRANSPORTER)')"><i class="fa-solid fa-print me-1"></i>Duplicate</button>
               <button class="btn btn-outline-dark flex-grow-1" onclick="triggerDcPrint('TRIPLICATE (FOR SUPPLIER)')"><i class="fa-solid fa-print me-1"></i>Triplicate</button>
+              <button class="btn btn-success w-100" onclick="shareSelectedDcWhatsAppToReceiver()"><i class="fa-brands fa-whatsapp me-1"></i>Share WhatsApp Msg / Direct Link to Receiver</button>
             </div>
           </div>
         </div>
@@ -847,7 +888,10 @@
 
             <div class="excel-footer-section">
               <div class="row excel-sign-row align-items-end">
-                <div class="col-4 text-start">Received By</div>
+                <div class="col-4 text-start">
+                  <div>Received By</div>
+                  <div class="mt-1 fw-bold" style="font-size: 10.5px;" id="dc-view-receiver-footer">-</div>
+                </div>
                 <div class="col-4 text-center">
                   <div class="mb-1 text-muted small"> <span id="dc-view-vehicle-bottom" class="fw-bold text-dark"></span></div>
                   <div>Vehicle No. & Sign.</div>
@@ -938,6 +982,10 @@
                 <label class="form-label">Delivery Challan Number (Pending Generated List Only)</label>
                 <select id="dispatch-dc-select" class="form-select" onchange="loadDispatchData()"></select>
               </div>
+              <div class="mb-2">
+                <label class="form-label">Assigned Receiver</label>
+                <input type="text" id="dispatch-receiver-preview" class="form-control bg-light" readonly placeholder="Auto-filled from Challan" />
+              </div>
               <div class="mb-3">
                 <label class="form-label">Dispatch Officer Name</label>
                 <input type="text" id="dispatch-officer-name" class="form-control" placeholder="Officer Name" />
@@ -979,11 +1027,11 @@
 
             <div class="card p-3">
               <button class="btn btn-primary w-100 btn-lg" id="confirm-dispatch-btn" onclick="confirmDispatch()" disabled>
-                <i class="fa-solid fa-truck-dispatch me-2"></i>Confirm Dispatch
+                <i class="fa-solid fa-truck-dispatch me-2"></i>Confirm Dispatch & Notify Receiver
               </button>
               <div class="d-flex flex-wrap gap-2 justify-content-center mt-2" id="dispatch-quick-alert-btns">
-                <button type="button" class="btn btn-sm btn-outline-success" onclick="triggerDispatchQuickAlert('whatsapp')"><i class="fa-brands fa-whatsapp me-1"></i>WhatsApp Quick Alert</button>
-                <button type="button" class="btn btn-sm btn-outline-primary" onclick="triggerDispatchQuickAlert('sms')"><i class="fa-solid fa-comment-sms me-1"></i>SMS Quick Alert</button>
+                <button type="button" class="btn btn-sm btn-outline-success" onclick="triggerDispatchQuickAlert('whatsapp')"><i class="fa-brands fa-whatsapp me-1"></i>WhatsApp Receiver Alert</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="triggerDispatchQuickAlert('sms')"><i class="fa-solid fa-comment-sms me-1"></i>SMS Receiver Alert</button>
               </div>
               <small class="text-danger d-block mt-2 text-center" id="dispatch-lock-msg">All items must be scanned before dispatch confirmation.</small>
             </div>
@@ -1002,6 +1050,10 @@
               <div class="mb-2">
                 <label class="form-label">In-Transit Delivery Challan</label>
                 <select id="supervisor-dc-select" class="form-select" onchange="loadSupervisorData()"></select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">DC Creator (Will Receive WhatsApp)</label>
+                <input type="text" id="supervisor-creator-preview" class="form-control bg-light" readonly placeholder="Auto-filled from Challan" />
               </div>
               <div class="mb-3">
                 <label class="form-label">Receiver Name</label>
@@ -1027,10 +1079,10 @@
                 <input type="text" id="supervisor-discrepancy-note" class="form-control form-control-sm" placeholder="e.g. 1 unit damaged in transit, note missing QR..." />
               </div>
               <button class="btn btn-primary w-100 btn-lg mb-2" id="accept-delivery-btn" onclick="acceptDelivery(false)" disabled>
-                <i class="fa-solid fa-check-double me-2"></i>Accept Full Delivery
+                <i class="fa-solid fa-check-double me-2"></i>Accept Full Delivery & Notify Creator
               </button>
               <button class="btn btn-outline-warning w-100 btn-sm fw-bold" id="accept-partial-btn" onclick="acceptDelivery(true)" disabled>
-                <i class="fa-solid fa-triangle-exclamation me-1"></i>Accept With Discrepancy / Short Units
+                <i class="fa-solid fa-triangle-exclamation me-1"></i>Accept With Discrepancy & Notify Creator
               </button>
               <small class="text-danger d-block mt-2 text-center" id="acceptance-lock-msg">Scan all items for full acceptance, or enter a discrepancy note for partial acceptance.</small>
             </div>
@@ -1122,7 +1174,7 @@
         </div>
       </div>
 
-      <!-- 8A. USER & ROLE INFO DIRECTORY (ACCESSIBLE TO ALL ROLES) -->
+      <!-- 8. USER & ROLE INFO DIRECTORY (ACCESSIBLE TO ALL ROLES) -->
       <div id="section-info" class="content-section d-none">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-4">
           <h3 class="m-0"><i class="fa-solid fa-circle-info me-2 text-primary"></i>User & Role Info Directory</h3>
@@ -1131,15 +1183,19 @@
 
         <div class="card p-3 mb-4 bg-light border-primary">
           <div class="row g-2">
-            <div class="col-md-4">
+            <div class="col-md-3">
               <div class="small text-muted">Current Logged-In User</div>
               <div class="fw-bold fs-6" id="info-current-user">Guest</div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
               <div class="small text-muted">Current Assigned Role</div>
               <div class="fw-bold fs-6" id="info-current-role">GUEST</div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
+              <div class="small text-muted">Your Mistakes Count</div>
+              <div class="fw-bold fs-6 text-danger" id="info-current-mistakes">0</div>
+            </div>
+            <div class="col-md-3">
               <div class="small text-muted">Current Device</div>
               <div class="fw-bold fs-6" id="info-current-device">-</div>
             </div>
@@ -1174,7 +1230,7 @@
         </div>
 
         <div class="card p-4 mb-4 border-info">
-          <h5 class="text-info-emphasis mb-2"><i class="fa-solid fa-address-book me-2"></i>All Users, Roles, Entry Dates & Quick Contact</h5>
+          <h5 class="text-info-emphasis mb-2"><i class="fa-solid fa-address-book me-2"></i>All Users, Roles, Mistakes Count, Entry Dates & Quick Contact</h5>
           <p class="text-muted small mb-3">Accessible to all logged-in users. Tap <strong>Call</strong> to dial directly or <strong>WhatsApp</strong> to message a team member.</p>
           <div class="table-responsive">
             <table class="table table-bordered table-sm align-middle bg-white" id="info-users-directory-table">
@@ -1185,6 +1241,7 @@
                   <th>Source</th>
                   <th>Date of Entry</th>
                   <th>Mobile No.</th>
+                  <th>Mistakes Count</th>
                   <th>Account Status</th>
                   <th>Direct Call & WhatsApp</th>
                 </tr>
@@ -1197,27 +1254,7 @@
         <div class="card p-4 border-primary">
           <h5 class="text-primary mb-2"><i class="fa-solid fa-building me-2"></i>System & Company Reference</h5>
           <p class="text-muted small mb-1"><strong>Organization:</strong> SHREE NATH ENGINEERING (MIDC Ambad & Vilholi, Nashik)</p>
-          <p class="text-muted small mb-0">Every device pulls and saves challans, scans, users, and audit logs to the shared database (`localStorage` + Cloud). WhatsApp alerts open pre-filled chats for the relevant user and Super Admin <strong>Piyush Ganore</strong> (<code>+917030907508</code>).</p>
-        </div>
-      </div>
-
-      <!-- 8B. BACKUP & RESTORE PANEL (SEPARATE SUPER ADMIN PANEL) -->
-      <div id="section-backup" class="content-section d-none">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-4">
-          <h3 class="m-0"><i class="fa-solid fa-database me-2 text-success"></i>Backup & Restore Panel</h3>
-          <button class="btn btn-sm btn-outline-primary" onclick="showSection('superadmin')">
-            <i class="fa-solid fa-user-shield me-1"></i>Back to Super Admin Panel
-          </button>
-        </div>
-
-        <div class="card p-4 border-success">
-          <h5 class="text-success mb-2"><i class="fa-solid fa-shield-halved me-2"></i>Database Backup & Restore (Super Admin Only)</h5>
-          <p class="text-muted small mb-3">Only <strong>Super Admin (Piyush Ganore)</strong> can download or restore JSON database backups. A local pre-restore snapshot is saved automatically before restoring.</p>
-          <div class="d-flex gap-3 flex-wrap">
-            <button class="btn btn-success" id="btn-download-backup" onclick="downloadLocalBackup()"><i class="fa-solid fa-download me-2"></i>Download Database Backup</button>
-            <input type="file" id="restore-file-input" class="d-none" accept=".json" onchange="restoreLocalBackup(event)" />
-            <button class="btn btn-outline-danger" id="btn-restore-backup" onclick="triggerRestoreBackup()"><i class="fa-solid fa-upload me-2"></i>Restore Database Backup</button>
-          </div>
+          <p class="text-muted small mb-0">Every device pulls and saves challans, scans, users, and audit logs to the shared database (<code>localStorage</code> + Cloud). WhatsApp alerts target the Receiver on challan creation/dispatch and the DC Creator on delivery acceptance.</p>
         </div>
       </div>
 
@@ -1243,10 +1280,13 @@
 
   let db = {
     challans: {},
+    deletedChallans: {},
     qrcodes: {},
     audit: [],
     customers: {},
     users: [],
+    manualReceivers: [],
+    deletedUsers: {},
     mistakeCounts: {},
     mistakeLogs: [],
     roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS))
@@ -1260,7 +1300,6 @@
   let selectedCustomerForDelete = null;
   let lastSyncTimestamp = null;
 
-  // Rapid Scan Sync Queue & Debounce Control Variables
   let syncTimeout = null;
   let isSyncing = false;
   let pendingSync = false;
@@ -1271,8 +1310,10 @@
   let auditCurrentPage = 1;
   const AUDIT_PAGE_SIZE = 50;
 
+  let activeWaBannerContext = null;
+
   const MAX_ENTRIES = 20;
-  const GRID_CAPACITY = 12; // 2x6 QR sticker grid
+  const GRID_CAPACITY = 12;
   const PINS = { superadmin: '15689' };
   const DEFAULT_APP_TITLE = 'SHREE NATH ENGINEERING - Delivery Challan System (Cloud Sync)';
 
@@ -1291,6 +1332,10 @@
   function sanitizePhoneForTel(phone) {
     const cleaned = String(phone || '').replace(/[^\d+]/g, '');
     return cleaned || '+917030907508';
+  }
+
+  function isValidMobile(phone) {
+    return String(phone || '').replace(/\D/g, '').length >= 10;
   }
 
   function sanitizeFirebasePayload(input) {
@@ -1400,6 +1445,178 @@
         entryDate: (rc.superadmin && rc.superadmin.entryDate) ? rc.superadmin.entryDate : '2025-01-01'
       }
     };
+  }
+
+  function getAllDirectoryUsers() {
+    const rc = getRoleContacts();
+    const list = [
+      {
+        name: SUPERADMIN_DEFAULT_NAME,
+        role: 'SUPERADMIN',
+        mobile: rc.superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE,
+        entryDate: rc.superadmin.entryDate || '2025-01-01',
+        active: true
+      }
+    ];
+    (db.users || []).forEach(u => {
+      if (u && u.name) {
+        list.push({
+          name: u.name,
+          role: (u.role || 'USER').toUpperCase(),
+          mobile: u.mobile || '',
+          entryDate: u.entryDate || '',
+          active: u.active !== false
+        });
+      }
+    });
+    return list;
+  }
+
+  function populateReceiverDropdown(selectedName = '', selectedMobile = '') {
+    const sel = document.getElementById('new-receiver-select');
+    const manualNameBox = document.getElementById('manual-receiver-name-box');
+    const manualNameInput = document.getElementById('new-manual-receiver-name');
+    const mobInput = document.getElementById('new-receiver-mobile');
+    if (!sel) return;
+
+    sel.innerHTML = '<option value="">Select Receiver...</option>';
+    sel.innerHTML += '<option value="__MANUAL__" class="fw-bold text-danger">+ Enter Receiver Manually (Name & Mobile)</option>';
+
+    const seenNames = new Set();
+    getAllDirectoryUsers().forEach(u => {
+      seenNames.add(u.name.toLowerCase());
+      const mobileLabel = u.mobile ? ` (${u.mobile})` : ' (No Mobile)';
+      sel.innerHTML += `<option value="${escapeAttr(u.name)}" data-mobile="${escapeAttr(u.mobile)}">${escapeAttr(u.name)} — ${escapeAttr(u.role)}${escapeAttr(mobileLabel)}</option>`;
+    });
+
+    (db.manualReceivers || []).forEach(mr => {
+      if (mr && mr.name && !seenNames.has(mr.name.toLowerCase())) {
+        seenNames.add(mr.name.toLowerCase());
+        sel.innerHTML += `<option value="${escapeAttr(mr.name)}" data-mobile="${escapeAttr(mr.mobile || '')}">${escapeAttr(mr.name)} — MANUAL RECEIVER (${escapeAttr(mr.mobile || 'No Mobile')})</option>`;
+      }
+    });
+
+    if (selectedName) {
+      const existsInOptions = Array.from(sel.options).some(opt => opt.value === selectedName);
+      if (existsInOptions) {
+        sel.value = selectedName;
+        if (manualNameBox) manualNameBox.style.display = 'none';
+        if (manualNameInput) manualNameInput.value = '';
+        if (mobInput) {
+          mobInput.readOnly = true;
+          mobInput.classList.add('bg-light');
+          mobInput.classList.remove('border-danger');
+        }
+      } else {
+        sel.value = '__MANUAL__';
+        if (manualNameBox) manualNameBox.style.display = 'block';
+        if (manualNameInput) manualNameInput.value = selectedName;
+        if (mobInput) {
+          mobInput.readOnly = false;
+          mobInput.classList.remove('bg-light');
+          mobInput.classList.add('border-danger');
+          mobInput.value = selectedMobile || '';
+        }
+      }
+    }
+    handleReceiverSelect();
+  }
+
+  function syncManualReceiverPreview() {
+    const sel = document.getElementById('new-receiver-select');
+    if (sel && sel.value === '__MANUAL__') {
+      const mName = document.getElementById('new-manual-receiver-name').value.trim();
+      const mobInput = document.getElementById('new-receiver-mobile');
+      if (mName && mobInput && !mobInput.value.trim()) {
+        const matchedMob = findUserMobileByName(mName);
+        if (matchedMob) mobInput.value = matchedMob;
+      }
+    }
+  }
+
+  function handleReceiverSelect() {
+    const sel = document.getElementById('new-receiver-select');
+    const manualNameBox = document.getElementById('manual-receiver-name-box');
+    const manualNameInput = document.getElementById('new-manual-receiver-name');
+    const mobInput = document.getElementById('new-receiver-mobile');
+    if (!sel || !mobInput) return;
+
+    const chosenVal = sel.value;
+
+    if (chosenVal === '__MANUAL__') {
+      if (manualNameBox) manualNameBox.style.display = 'block';
+      mobInput.readOnly = false;
+      mobInput.classList.remove('bg-light');
+      mobInput.classList.add('border-danger');
+      if (!mobInput.value || mobInput.value === 'No mobile number saved') {
+        mobInput.value = '';
+      }
+      if (manualNameInput && !manualNameInput.value) {
+        setTimeout(() => manualNameInput.focus(), 50);
+      }
+      return;
+    }
+
+    if (manualNameBox) manualNameBox.style.display = 'none';
+    if (manualNameInput) manualNameInput.value = '';
+    mobInput.readOnly = true;
+    mobInput.classList.add('bg-light');
+    mobInput.classList.remove('border-danger');
+
+    if (!chosenVal) {
+      mobInput.value = '';
+      return;
+    }
+
+    const foundMobile = findUserMobileByName(chosenVal);
+    mobInput.value = foundMobile || 'No mobile number saved';
+  }
+
+  function resolveReceiverDetails() {
+    const sel = document.getElementById('new-receiver-select');
+    const manualNameInput = document.getElementById('new-manual-receiver-name');
+    const mobInput = document.getElementById('new-receiver-mobile');
+
+    const chosenVal = sel ? sel.value.trim() : '';
+    if (!chosenVal) {
+      return { error: 'Please select a Receiver or choose "+ Enter Receiver Manually (Name & Mobile)".', focusEl: sel };
+    }
+
+    if (chosenVal === '__MANUAL__') {
+      const mName = manualNameInput ? manualNameInput.value.trim() : '';
+      const mMob = mobInput ? mobInput.value.trim() : '';
+      if (!mName) {
+        return { error: 'Manual Receiver Name is mandatory!', focusEl: manualNameInput };
+      }
+      if (!mMob || !isValidMobile(mMob)) {
+        return { error: 'Manual Receiver Mobile Number is mandatory (enter at least 10 digits).', focusEl: mobInput };
+      }
+      return { receiverName: mName, receiverMobile: mMob, isManual: true };
+    }
+
+    const mob = (mobInput && mobInput.value.trim() && mobInput.value.trim() !== 'No mobile number saved')
+      ? mobInput.value.trim()
+      : findUserMobileByName(chosenVal);
+
+    if (!mob || !isValidMobile(mob)) {
+      return {
+        error: `Receiver "${chosenVal}" does not have a valid mobile number saved. Select "+ Enter Receiver Manually (Name & Mobile)" to enter Name & Mobile, or update their number in Super Admin.`,
+        focusEl: sel
+      };
+    }
+
+    return { receiverName: chosenVal, receiverMobile: mob, isManual: false };
+  }
+
+  function saveManualReceiverIfNew(name, mobile) {
+    if (!name || !mobile) return;
+    if (!Array.isArray(db.manualReceivers)) db.manualReceivers = [];
+    const idx = db.manualReceivers.findIndex(r => (r.name || '').trim().toLowerCase() === name.trim().toLowerCase());
+    if (idx >= 0) {
+      db.manualReceivers[idx].mobile = mobile.trim();
+    } else {
+      db.manualReceivers.push({ name: name.trim(), mobile: mobile.trim(), createdAt: new Date().toISOString() });
+    }
   }
 
   function getUserMistakeCount(personName) {
@@ -1517,15 +1734,9 @@
       document.querySelectorAll('.role-info').forEach(el => el.classList.remove('d-none'));
     }
 
-    const isSuperAdmin = currentUserRole === 'superadmin';
-    const restoreBtn = document.getElementById('btn-restore-backup');
-    const downloadBtn = document.getElementById('btn-download-backup');
-    if (restoreBtn) restoreBtn.style.display = isSuperAdmin ? 'inline-block' : 'none';
-    if (downloadBtn) downloadBtn.style.display = isSuperAdmin ? 'inline-block' : 'none';
-
     const delLogsBtn = document.getElementById('btn-delete-all-logs');
     if (delLogsBtn) {
-      delLogsBtn.style.display = isSuperAdmin ? 'inline-block' : 'none';
+      delLogsBtn.style.display = currentUserRole === 'superadmin' ? 'inline-block' : 'none';
     }
 
     if (currentUserRole === 'superadmin') {
@@ -1555,16 +1766,25 @@
 
   function normalizeDbShape(target) {
     if (!target || typeof target !== 'object') {
-      return { challans: {}, qrcodes: {}, audit: [], customers: {}, users: [], mistakeCounts: {}, mistakeLogs: [], roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS)) };
+      return { challans: {}, deletedChallans: {}, qrcodes: {}, audit: [], customers: {}, users: [], manualReceivers: [], deletedUsers: {}, mistakeCounts: {}, mistakeLogs: [], roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS)) };
     }
-    if (!target.challans) target.challans = {};
-    if (!target.customers) target.customers = {};
-    if (!target.qrcodes) target.qrcodes = target.barcodes || {};
+    if (!target.challans || typeof target.challans !== 'object' || Array.isArray(target.challans)) target.challans = {};
+    if (!target.deletedChallans || typeof target.deletedChallans !== 'object' || Array.isArray(target.deletedChallans)) target.deletedChallans = {};
+    if (!target.customers || typeof target.customers !== 'object' || Array.isArray(target.customers)) target.customers = {};
+    if (!target.qrcodes || typeof target.qrcodes !== 'object' || Array.isArray(target.qrcodes)) {
+      target.qrcodes = (target.barcodes && typeof target.barcodes === 'object') ? target.barcodes : {};
+    }
     if (!Array.isArray(target.audit)) {
       target.audit = target.audit ? Object.values(target.audit) : [];
     }
     if (!Array.isArray(target.users)) {
       target.users = target.users ? Object.values(target.users) : [];
+    }
+    if (!Array.isArray(target.manualReceivers)) {
+      target.manualReceivers = target.manualReceivers ? Object.values(target.manualReceivers) : [];
+    }
+    if (!target.deletedUsers || typeof target.deletedUsers !== 'object' || Array.isArray(target.deletedUsers)) {
+      target.deletedUsers = {};
     }
     if (!target.mistakeCounts || typeof target.mistakeCounts !== 'object') {
       target.mistakeCounts = {};
@@ -1596,15 +1816,62 @@
     return target;
   }
 
-  // Merge remote & local changes safely so concurrent edits don't overwrite unrelated records
   function mergeDbSnapshots(remoteRaw, localRaw) {
     const remote = normalizeDbShape(remoteRaw || {});
     const local = normalizeDbShape(localRaw || {});
 
+    const mergedDeletedChallans = Object.assign({}, remote.deletedChallans || {}, local.deletedChallans || {});
+    const mergedChallans = {};
+    const allChallanKeys = new Set([
+      ...Object.keys(remote.challans || {}),
+      ...Object.keys(local.challans || {})
+    ]);
+
+    allChallanKeys.forEach(dcKey => {
+      const rDc = remote.challans ? remote.challans[dcKey] : null;
+      const lDc = local.challans ? local.challans[dcKey] : null;
+      const chosenDc = lDc || rDc;
+      if (!chosenDc) return;
+
+      const deletedAtIso = mergedDeletedChallans[dcKey];
+      const deletedAtMs = deletedAtIso ? new Date(deletedAtIso).getTime() : 0;
+      const updatedAtMs = new Date(chosenDc.updatedAt || chosenDc.date || 0).getTime();
+
+      if (deletedAtMs > 0 && deletedAtMs >= updatedAtMs) {
+        return;
+      }
+      if (deletedAtMs > 0 && updatedAtMs > deletedAtMs) {
+        delete mergedDeletedChallans[dcKey];
+      }
+      mergedChallans[dcKey] = chosenDc;
+    });
+
+    const mergedQrcodes = {};
+    Object.entries(Object.assign({}, remote.qrcodes || {}, local.qrcodes || {})).forEach(([qKey, qObj]) => {
+      if (!qObj) return;
+      const dcNo = qObj.challanNo;
+      if (dcNo && !mergedChallans[dcNo] && mergedDeletedChallans[dcNo]) {
+        return;
+      }
+      mergedQrcodes[qKey] = qObj;
+    });
+
+    const mergedDeletedUsers = Object.assign({}, remote.deletedUsers || {}, local.deletedUsers || {});
+
+    const manualRecMap = new Map();
+    [...(remote.manualReceivers || []), ...(local.manualReceivers || [])].forEach(r => {
+      if (r && r.name) {
+        manualRecMap.set(r.name.trim().toLowerCase(), r);
+      }
+    });
+
     const merged = {
-      challans: Object.assign({}, remote.challans, local.challans),
-      qrcodes: Object.assign({}, remote.qrcodes, local.qrcodes),
+      challans: mergedChallans,
+      deletedChallans: mergedDeletedChallans,
+      qrcodes: mergedQrcodes,
       customers: Object.assign({}, remote.customers, local.customers),
+      manualReceivers: Array.from(manualRecMap.values()),
+      deletedUsers: mergedDeletedUsers,
       mistakeCounts: Object.assign({}, remote.mistakeCounts, local.mistakeCounts),
       roleContacts: Object.assign({}, remote.roleContacts, local.roleContacts),
       users: [],
@@ -1614,7 +1881,24 @@
 
     const userById = new Map();
     [...(remote.users || []), ...(local.users || [])].forEach(u => {
-      if (u && u.id) userById.set(u.id, u);
+      if (!u || !u.id) return;
+      const deletedAt = mergedDeletedUsers[u.id];
+      const updatedAtMs = new Date(u.updatedAt || u.entryDate || 0).getTime();
+      const deletedAtMs = deletedAt ? new Date(deletedAt).getTime() : 0;
+
+      if (deletedAt && deletedAtMs >= updatedAtMs) {
+        return;
+      }
+
+      const prev = userById.get(u.id);
+      if (!prev) {
+        userById.set(u.id, u);
+      } else {
+        const prevMs = new Date(prev.updatedAt || prev.entryDate || 0).getTime();
+        if (updatedAtMs >= prevMs) {
+          userById.set(u.id, u);
+        }
+      }
     });
     merged.users = Array.from(userById.values());
 
@@ -1640,7 +1924,73 @@
     return normalizeDbShape(merged);
   }
 
-  // CLOUD FETCH (PULL) WITH LOCAL CACHE FALLBACK
+  // SUPER ADMIN BACKUP & RESTORE
+  function downloadDatabaseBackup() {
+    if (currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can download database backups.");
+      return;
+    }
+    const snapshot = normalizeDbShape(JSON.parse(JSON.stringify(db)));
+    const payload = {
+      app: 'SHREE NATH ENGINEERING - DC Flow',
+      exportedAt: new Date().toISOString(),
+      exportedBy: currentUserName || SUPERADMIN_DEFAULT_NAME,
+      data: snapshot
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `DC_Flow_Backup_${getLocalDateIso(new Date())}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    logAudit('SYSTEM', 'ALL', 'DATABASE BACKUP EXPORTED', currentUserName || SUPERADMIN_DEFAULT_NAME, 'Downloaded full JSON database backup.', '-', '-');
+    saveData();
+  }
+
+  function restoreDatabaseBackup() {
+    if (currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can restore database backups.");
+      return;
+    }
+    const fileInput = document.getElementById('sa-restore-file-input');
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+    if (!file) {
+      alert("Please choose a backup JSON file first.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const rawDb = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+        if (!rawDb || typeof rawDb !== 'object' || (!rawDb.challans && !rawDb.customers && !rawDb.users && !rawDb.audit)) {
+          alert("Invalid backup JSON structure.");
+          return;
+        }
+        if (!confirm(`Restore backup from "${file.name}"? This will overwrite current local & cloud data.`)) {
+          return;
+        }
+
+        db = normalizeDbShape(rawDb);
+        logAudit('SYSTEM', 'ALL', 'DATABASE RESTORED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Restored database from file "${file.name}".`, '-', '-');
+        localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+        fileInput.value = '';
+        initAppView();
+        await forceCloudPushNow();
+        alert("Database restored and synced to Cloud successfully!");
+      } catch (err) {
+        console.error(err);
+        alert("Failed to read or parse JSON backup file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
   async function fetchCloudData(isBackground = false) {
     const statusEl = document.getElementById('sync-status');
 
@@ -1649,6 +1999,14 @@
       statusEl.innerText = 'Set CLOUD_DB_URL in HTML (Using Local Cache)';
       loadLocalDb();
       return;
+    }
+
+    if (syncTimeout || isSyncing || pendingSync) {
+      if (syncTimeout) {
+        clearTimeout(syncTimeout);
+        syncTimeout = null;
+      }
+      await processQueue();
     }
 
     if (!isBackground) {
@@ -1664,10 +2022,7 @@
       const localStored = JSON.parse(localStorage.getItem('DC_FLOW_DB'));
 
       if (remoteRaw && typeof remoteRaw === 'object') {
-        const remoteDb = normalizeDbShape(remoteRaw);
-        const hasRemoteChallans = Object.keys(remoteDb.challans || {}).length > 0;
-        const hasLocalChallans = localStored && Object.keys(localStored.challans || {}).length > 0;
-        db = (hasRemoteChallans || !hasLocalChallans) ? remoteDb : normalizeDbShape(localStored);
+        db = mergeDbSnapshots(remoteRaw, localStored || {});
       } else if (localStored) {
         db = normalizeDbShape(localStored);
       } else {
@@ -1695,7 +2050,6 @@
     initAppView();
   }
 
-  // DEBOUNCED & QUEUED CLOUD SAVE (PUSH) WITH LATEST-SNAPSHOT MERGE
   function saveData() {
     db = normalizeDbShape(db);
     localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
@@ -1710,13 +2064,17 @@
     if (syncTimeout) clearTimeout(syncTimeout);
 
     syncTimeout = setTimeout(async () => {
+      syncTimeout = null;
       await processQueue();
     }, 2000);
   }
 
   async function forceCloudPushNow() {
     if (currentUserRole !== 'superadmin') return;
-    if (syncTimeout) clearTimeout(syncTimeout);
+    if (syncTimeout) {
+      clearTimeout(syncTimeout);
+      syncTimeout = null;
+    }
     await processQueue();
   }
 
@@ -1746,9 +2104,7 @@
             localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
           }
         }
-      } catch (_) {
-        // Proceed with local snapshot if pre-push pull is offline
-      }
+      } catch (_) {}
 
       const sanitizedDb = sanitizeFirebasePayload(payloadSnapshot);
       const res = await fetch(CLOUD_DB_URL, {
@@ -1774,16 +2130,18 @@
       isSyncing = false;
       if (pendingSync) {
         pendingSync = false;
-        processQueue();
+        await processQueue();
       }
     }
   }
 
-  // WHATSAPP & SMS NOTIFICATION BUILDERS (TARGET USER + SUPER ADMIN +917030907508)
+  // WHATSAPP & SMS NOTIFICATION BUILDERS TARGETING SPECIFIC RECIPIENT (WITH OPTIONAL DIRECT LINK)
   function findUserMobileByName(name) {
     if (!name) return '';
     const found = (db.users || []).find(u => (u.name || '').trim().toLowerCase() === name.trim().toLowerCase());
     if (found && found.mobile) return found.mobile;
+    const manualFound = (db.manualReceivers || []).find(r => (r.name || '').trim().toLowerCase() === name.trim().toLowerCase());
+    if (manualFound && manualFound.mobile) return manualFound.mobile;
     const rc = getRoleContacts();
     if (rc.superadmin && rc.superadmin.name.toLowerCase() === name.trim().toLowerCase()) {
       return rc.superadmin.mobile || '';
@@ -1791,70 +2149,141 @@
     return '';
   }
 
-  function showWhatsAppNotificationBanner(stageLabel, challan, targetUserName, targetMobile, extraNote = '') {
-    const banner = document.getElementById('whatsapp-alert-banner');
-    const titleEl = document.getElementById('wa-alert-title');
-    const summaryEl = document.getElementById('wa-alert-summary');
-    const actionsEl = document.getElementById('wa-alert-actions');
-    if (!banner || !titleEl || !summaryEl || !actionsEl) return;
+  function copyWhatsAppPreviewText() {
+    const ta = document.getElementById('wa-alert-message-preview');
+    if (!ta || !ta.value) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(() => alert("WhatsApp message copied to clipboard!")).catch(() => {
+        ta.select();
+        document.execCommand('copy');
+        alert("WhatsApp message copied!");
+      });
+    } else {
+      ta.select();
+      document.execCommand('copy');
+      alert("WhatsApp message copied!");
+    }
+  }
 
-    const superAdminMobile = getRoleContacts().superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
-    const superAdminWaDigits = sanitizePhoneForWa(superAdminMobile);
-    const targetWaDigits = sanitizePhoneForWa(targetMobile);
-
-    const msgLines = [
+  function buildWhatsAppMessageText(stageLabel, challan, recipientName, actorName, extraNote = '', directLink = '') {
+    const lines = [
       `*SHREE NATH ENGINEERING — ${stageLabel}*`,
+      `To: *${recipientName || 'Recipient'}*`,
       `Challan #: *${challan.challanNo}* (${challan.challanType || 'DELIVERY CHALLAN'})`,
       `Customer: ${challan.customer}`,
       `Project: ${challan.projectName || '-'}`,
       `Vehicle: ${challan.vehicle || '-'}`,
       `Units: ${(challan.qrcodes || []).length}`,
-      `User: ${targetUserName || currentUserName || '-'}`
+      `By: ${actorName || currentUserName || '-'}`
     ];
-    if (extraNote) msgLines.push(`Note: ${extraNote}`);
-    const encodedMsg = encodeURIComponent(msgLines.join('\n'));
+    if (challan.receiverName) {
+      lines.push(`Receiver: ${challan.receiverName}${challan.receiverMobile ? ' (' + challan.receiverMobile + ')' : ''}`);
+    }
+    if (extraNote) lines.push(`Note: ${extraNote}`);
+    if (directLink) lines.push(`Direct Link: ${directLink}`);
+    return lines.join('\n');
+  }
 
-    titleEl.innerText = `${stageLabel} — Challan ${challan.challanNo}`;
-    summaryEl.innerText = `Prepared WhatsApp alerts for ${targetUserName || 'User'} (${targetMobile || 'No Mobile'}) and Super Admin ${SUPERADMIN_DEFAULT_NAME} (${superAdminMobile}).`;
+  function renderWhatsAppBannerButtons(ctx, directLink, autoOpen = false) {
+    const previewEl = document.getElementById('wa-alert-message-preview');
+    const actionsEl = document.getElementById('wa-alert-actions');
+    if (!actionsEl || !ctx) return;
 
-    let btnsHtml = `
-      <a href="https://wa.me/${superAdminWaDigits}?text=${encodedMsg}" target="_blank" rel="noopener" class="btn btn-sm btn-success fw-bold">
-        <i class="fa-brands fa-whatsapp me-1"></i>Send to Super Admin (${escapeAttr(superAdminMobile)})
-      </a>
-    `;
+    const msgText = buildWhatsAppMessageText(ctx.stageLabel, ctx.challan, ctx.recipientName, ctx.actorName, ctx.extraNote, directLink);
+    if (previewEl) previewEl.value = msgText;
 
-    if (targetWaDigits && targetWaDigits !== superAdminWaDigits) {
+    const encodedMsg = encodeURIComponent(msgText);
+    const waDigits = sanitizePhoneForWa(ctx.recipientMobile);
+
+    let btnsHtml = '';
+    if (waDigits) {
+      const waUrl = `https://wa.me/${waDigits}?text=${encodedMsg}`;
       btnsHtml += `
-        <a href="https://wa.me/${targetWaDigits}?text=${encodedMsg}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success fw-bold bg-white">
-          <i class="fa-brands fa-whatsapp me-1"></i>Send to ${escapeAttr(targetUserName || 'User')} (${escapeAttr(targetMobile)})
+        <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-success fw-bold">
+          <i class="fa-brands fa-whatsapp me-1"></i>Open WhatsApp to ${escapeAttr(ctx.recipientName)} (${escapeAttr(ctx.recipientMobile)})
         </a>
       `;
+      if (autoOpen) {
+        window.open(waUrl, '_blank', 'noopener');
+      }
     }
 
     btnsHtml += `
+      <button type="button" class="btn btn-sm btn-outline-dark bg-white" onclick="copyWhatsAppPreviewText()">
+        <i class="fa-solid fa-copy me-1"></i>Copy Msg
+      </button>
       <button type="button" class="btn btn-sm btn-outline-secondary bg-white" onclick="document.getElementById('whatsapp-alert-banner').classList.add('d-none')">
         Dismiss
       </button>
     `;
-
     actionsEl.innerHTML = btnsHtml;
+  }
+
+  function refreshWhatsAppBannerLink() {
+    if (!activeWaBannerContext) return;
+    const linkInput = document.getElementById('wa-direct-link-input');
+    const directLink = linkInput ? linkInput.value.trim() : '';
+    renderWhatsAppBannerButtons(activeWaBannerContext, directLink, false);
+  }
+
+  function showRecipientWhatsAppBanner(stageLabel, challan, recipientLabel, recipientName, recipientMobile, actorName, extraNote = '', autoOpen = false) {
+    const banner = document.getElementById('whatsapp-alert-banner');
+    const titleEl = document.getElementById('wa-alert-title');
+    const summaryEl = document.getElementById('wa-alert-summary');
+    const linkInput = document.getElementById('wa-direct-link-input');
+    if (!banner || !titleEl || !summaryEl) return;
+
+    activeWaBannerContext = { stageLabel, challan, recipientLabel, recipientName, recipientMobile, actorName, extraNote };
+    const directLink = linkInput ? linkInput.value.trim() : '';
+    const waDigits = sanitizePhoneForWa(recipientMobile);
+
+    titleEl.innerText = `${stageLabel} — Challan ${challan.challanNo}`;
+    if (waDigits) {
+      summaryEl.innerHTML = `Target: <strong>${escapeAttr(recipientLabel)} (${escapeAttr(recipientName)})</strong> — Mobile: <code>${escapeAttr(recipientMobile)}</code> <span class="text-muted">(WhatsApp links carry text & direct URLs; save/print PDF separately or paste a direct cloud link above)</span>`;
+    } else {
+      summaryEl.innerHTML = `<span class="text-danger fw-bold">Target ${escapeAttr(recipientLabel)} (${escapeAttr(recipientName)}) has no mobile number saved.</span> Add/update mobile or copy message below.`;
+    }
+
+    renderWhatsAppBannerButtons(activeWaBannerContext, directLink, autoOpen);
     banner.classList.remove('d-none');
+  }
+
+  function shareSelectedDcWhatsAppToReceiver() {
+    const dcNo = document.getElementById('print-dc-select').value;
+    if (!dcNo || !db.challans[dcNo]) {
+      alert("Please select a Delivery Challan first.");
+      return;
+    }
+    const c = db.challans[dcNo];
+    const recName = c.receiverName || c.siteReceiver || 'Receiver';
+    const recMobile = c.receiverMobile || findUserMobileByName(recName);
+    showRecipientWhatsAppBanner(
+      'CHALLAN PDF / PRINT GENERATED',
+      c,
+      'Receiver',
+      recName,
+      recMobile,
+      c.lastUpdatedBy || c.createdBy || currentUserName,
+      'Use Original / PDF to save PDF locally, or paste a direct PDF link above.',
+      true
+    );
   }
 
   function sendReturnableReminder(dcNo) {
     const c = db.challans[dcNo];
     if (!c) return;
-    const superAdminMobile = getRoleContacts().superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
-    const msg = [
-      `*RETURNABLE CHALLAN REMINDER*`,
-      `Challan #: *${c.challanNo}*`,
-      `Customer: ${c.customer}`,
-      `Project: ${c.projectName || '-'}`,
-      `Challan Date: ${formatDate(c.date)}`,
-      `Status: ${c.status} (Pending Return)`
-    ].join('\n');
-    window.open(`https://wa.me/${sanitizePhoneForWa(superAdminMobile)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-    showWhatsAppNotificationBanner('RETURNABLE REMINDER', c, currentUserName || SUPERADMIN_DEFAULT_NAME, superAdminMobile, 'Returnable challan still pending return.');
+    const recName = c.receiverName || SUPERADMIN_DEFAULT_NAME;
+    const recMobile = c.receiverMobile || findUserMobileByName(recName) || getRoleContacts().superadmin.mobile;
+    showRecipientWhatsAppBanner(
+      'RETURNABLE CHALLAN REMINDER',
+      c,
+      'Receiver',
+      recName,
+      recMobile,
+      currentUserName || SUPERADMIN_DEFAULT_NAME,
+      `Returnable challan still pending return (Date: ${formatDate(c.date)}).`,
+      true
+    );
   }
 
   function triggerDispatchQuickAlert(channel) {
@@ -1865,138 +2294,19 @@
     }
     const challan = db.challans[dcNo];
     const officer = (currentUserRole === 'dispatch' && currentUserName ? currentUserName : document.getElementById('dispatch-officer-name').value).trim() || 'Dispatch Officer';
-    const officerMobile = findUserMobileByName(officer) || getRoleContacts().superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
-    const superAdminMobile = getRoleContacts().superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE;
+    const recName = challan.receiverName || challan.siteReceiver || 'Receiver';
+    const recMobile = challan.receiverMobile || findUserMobileByName(recName);
     const text = `DC Dispatch Alert: ${dcNo} | Customer: ${challan.customer} | Project: ${challan.projectName || '-'} | Vehicle: ${challan.vehicle || '-'} | Officer: ${officer}`;
 
     if (channel === 'whatsapp') {
-      const waDigits = sanitizePhoneForWa(superAdminMobile);
-      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-      showWhatsAppNotificationBanner('DISPATCH QUICK ALERT', challan, officer, officerMobile);
+      showRecipientWhatsAppBanner('DISPATCH / IN-TRANSIT ALERT', challan, 'Receiver', recName, recMobile, officer, '', true);
     } else {
-      const smsTel = sanitizePhoneForTel(officerMobile || superAdminMobile);
-      window.location.href = `sms:${smsTel}?body=${encodeURIComponent(text)}`;
-    }
-  }
-
-  // REPAIRED SUPER ADMIN BACKUP & RESTORE
-  function downloadLocalBackup() {
-    if (currentUserRole !== 'superadmin') {
-      alert("Access Denied: Only Super Admin can download database backups.");
-      return;
-    }
-
-    try {
-      const normalized = normalizeDbShape(db);
-      const jsonText = JSON.stringify(normalized, null, 2);
-      const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-
-      const dlAnchorElem = document.createElement("a");
-      dlAnchorElem.href = url;
-      dlAnchorElem.download = `DC_Flow_Backup_${getLocalDateIso(new Date())}.json`;
-      document.body.appendChild(dlAnchorElem);
-      dlAnchorElem.click();
-      dlAnchorElem.remove();
-
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      logAudit(
-        "SYSTEM",
-        "ALL",
-        "DATABASE BACKUP DOWNLOADED",
-        currentUserName || SUPERADMIN_DEFAULT_NAME,
-        "Downloaded JSON database backup.",
-        "-",
-        "-"
-      );
-      saveData();
-    } catch (err) {
-      console.error("Backup download error:", err);
-      alert("Failed to generate backup file: " + (err.message || "Unknown error"));
-    }
-  }
-
-  function triggerRestoreBackup() {
-    if (currentUserRole !== 'superadmin') {
-      alert("Access Denied: Only Super Admin can restore database backups.");
-      return;
-    }
-    const input = document.getElementById('restore-file-input');
-    if (!input) {
-      alert("Restore file input not found.");
-      return;
-    }
-    input.value = '';
-    input.click();
-  }
-
-  function restoreLocalBackup(event) {
-    if (currentUserRole !== 'superadmin') {
-      alert("Access Denied: Only Super Admin can restore database backups.");
-      if (event && event.target) event.target.value = '';
-      return;
-    }
-
-    const file = event && event.target && event.target.files ? event.target.files[0] : null;
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onerror = function() {
-      alert("Could not read the selected backup file.");
-      event.target.value = '';
-    };
-
-    reader.onload = function(e) {
-      try {
-        const rawText = e.target.result;
-        if (!rawText || typeof rawText !== 'string') {
-          alert("Backup file is empty.");
-          return;
-        }
-
-        const parsed = JSON.parse(rawText);
-        const hasKnownDbKeys =
-          parsed &&
-          typeof parsed === 'object' &&
-          !Array.isArray(parsed) &&
-          (
-            'challans' in parsed ||
-            'customers' in parsed ||
-            'qrcodes' in parsed ||
-            'audit' in parsed ||
-            'users' in parsed
-          );
-
-        if (!hasKnownDbKeys) {
-          alert("Invalid backup file format: missing expected DC Flow database structure.");
-          return;
-        }
-
-        localStorage.setItem('DC_FLOW_PRE_RESTORE_SNAPSHOT', JSON.stringify(normalizeDbShape(db)));
-        db = normalizeDbShape(parsed);
-
-        logAudit(
-          'SYSTEM',
-          'ALL',
-          'DATABASE RESTORED',
-          currentUserName || SUPERADMIN_DEFAULT_NAME,
-          `Restored database from file "${file.name}" (pre-restore snapshot saved).`,
-          '-',
-          '-'
-        );
-
-        saveData();
-        initAppView();
-        alert("Database successfully restored from backup! A pre-restore snapshot was saved locally.");
-      } catch (err) {
-        console.error("Restore error:", err);
-        alert("Error parsing JSON backup file: " + (err.message || "Invalid JSON"));
-      } finally {
-        event.target.value = '';
+      if (!recMobile) {
+        alert(`No mobile number saved for receiver "${recName}".`);
+        return;
       }
-    };
-
-    reader.readAsText(file);
+      window.location.href = `sms:${sanitizePhoneForTel(recMobile)}?body=${encodeURIComponent(text)}`;
+    }
   }
 
   // SUPER ADMIN FUNCTIONS
@@ -2013,8 +2323,8 @@
     }
     const saMob = document.getElementById('role-mobile-superadmin').value.trim();
 
-    if (!saMob) {
-      alert("Super Admin mobile number is mandatory!");
+    if (!saMob || !isValidMobile(saMob)) {
+      alert("Valid Super Admin mobile number (at least 10 digits) is mandatory!");
       return;
     }
 
@@ -2025,6 +2335,7 @@
 
     logAudit('SYSTEM', 'ALL', 'SUPER ADMIN MOBILE UPDATED', SUPERADMIN_DEFAULT_NAME, 'Updated Super Admin mobile number.', '-', '-');
     saveData();
+    populateReceiverDropdown();
     alert("Super Admin mobile number saved!");
   }
 
@@ -2050,7 +2361,7 @@
       else passInput.focus();
       return;
     }
-    if (mobile.replace(/\D/g, '').length < 10) {
+    if (!isValidMobile(mobile)) {
       alert("Please enter a valid mobile number (at least 10 digits).");
       mobileInput.focus();
       return;
@@ -2068,12 +2379,19 @@
     }
 
     if (!Array.isArray(db.users)) db.users = [];
+    if (!db.deletedUsers || typeof db.deletedUsers !== 'object') db.deletedUsers = {};
+
+    const nowIso = new Date().toISOString();
+    const newId = 'USR_' + Date.now();
+    delete db.deletedUsers[newId];
+
     const newUser = {
-      id: 'USR_' + Date.now(),
+      id: newId,
       name,
       role,
       mobile,
       entryDate: getLocalDateIso(new Date()),
+      updatedAt: nowIso,
       password,
       mistakesCount: 0,
       active: true
@@ -2082,12 +2400,73 @@
     logAudit('SYSTEM', 'ALL', 'USER CREATED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Created ${role.toUpperCase()} user "${name}" (${mobile}).`, '-', '-');
     saveData();
     renderSuperAdminUsersTable();
+    populateReceiverDropdown();
     previewPasswordIdentity();
 
     nameInput.value = '';
     mobileInput.value = '';
     passInput.value = '';
     alert(`User "${name}" (${role.toUpperCase()}) created with mobile ${mobile}.`);
+  }
+
+  function editNamedUser(userId) {
+    if (currentUserRole !== 'superadmin') return;
+    const u = (db.users || []).find(item => item.id === userId);
+    if (!u) return;
+
+    const nextName = prompt(`Edit User Name for "${u.name}":`, u.name);
+    if (nextName === null) return;
+    const trimmedName = nextName.trim();
+    if (!trimmedName) {
+      alert("User name cannot be empty.");
+      return;
+    }
+
+    const nextMobile = prompt(`Edit Mobile / WhatsApp No. for "${trimmedName}":`, u.mobile || '');
+    if (nextMobile === null) return;
+    const trimmedMobile = nextMobile.trim();
+    if (!isValidMobile(trimmedMobile)) {
+      alert("Please enter a valid mobile number (at least 10 digits).");
+      return;
+    }
+
+    const rawRole = prompt(`Edit Role (admin, dispatch, receiver) for "${trimmedName}":`, u.role || 'admin');
+    if (rawRole === null) return;
+    const normalizedRole = rawRole.trim().toLowerCase();
+    if (!['admin', 'dispatch', 'receiver'].includes(normalizedRole)) {
+      alert("Role must be one of: admin, dispatch, receiver.");
+      return;
+    }
+
+    const oldName = u.name;
+    u.name = trimmedName;
+    u.mobile = trimmedMobile;
+    u.role = normalizedRole;
+    u.updatedAt = new Date().toISOString();
+
+    if (db.deletedUsers && db.deletedUsers[userId]) {
+      delete db.deletedUsers[userId];
+    }
+
+    if (db.mistakeCounts && Object.prototype.hasOwnProperty.call(db.mistakeCounts, oldName) && oldName !== trimmedName) {
+      db.mistakeCounts[trimmedName] = Math.max(Number(db.mistakeCounts[trimmedName]) || 0, Number(db.mistakeCounts[oldName]) || 0);
+      delete db.mistakeCounts[oldName];
+    }
+
+    logAudit(
+      'SYSTEM',
+      'ALL',
+      'USER UPDATED',
+      currentUserName || SUPERADMIN_DEFAULT_NAME,
+      `Updated user "${oldName}" -> Name: "${trimmedName}", Mobile: "${trimmedMobile}", Role: "${normalizedRole.toUpperCase()}".`,
+      '-',
+      '-'
+    );
+    saveData();
+    renderSuperAdminUsersTable();
+    populateReceiverDropdown();
+    previewPasswordIdentity();
+    alert(`Updated user "${trimmedName}" (${trimmedMobile}).`);
   }
 
   function resetNamedUserPassword(userId) {
@@ -2107,6 +2486,7 @@
       return;
     }
     u.password = trimmed;
+    u.updatedAt = new Date().toISOString();
     logAudit('SYSTEM', 'ALL', 'USER PASSWORD RESET', currentUserName || SUPERADMIN_DEFAULT_NAME, `Updated password for user "${u.name}".`, '-', '-');
     saveData();
     renderSuperAdminUsersTable();
@@ -2119,6 +2499,7 @@
     const u = (db.users || []).find(item => item.id === userId);
     if (!u) return;
     u.active = u.active === false ? true : false;
+    u.updatedAt = new Date().toISOString();
     logAudit('SYSTEM', 'ALL', 'USER STATUS CHANGED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Set user "${u.name}" active=${u.active}.`, '-', '-');
     saveData();
     renderSuperAdminUsersTable();
@@ -2130,10 +2511,15 @@
     const u = (db.users || []).find(item => item.id === userId);
     if (!u) return;
     if (!confirm(`Delete user "${u.name}"?`)) return;
+
+    if (!db.deletedUsers || typeof db.deletedUsers !== 'object') db.deletedUsers = {};
+    db.deletedUsers[userId] = new Date().toISOString();
     db.users = (db.users || []).filter(item => item.id !== userId);
+
     logAudit('SYSTEM', 'ALL', 'USER DELETED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Deleted user "${u.name}".`, '-', '-');
     saveData();
     renderSuperAdminUsersTable();
+    populateReceiverDropdown();
     previewPasswordIdentity();
   }
 
@@ -2161,6 +2547,7 @@
           <td><span class="badge bg-${mCount > 0 ? 'danger' : 'light text-dark border'}">${mCount}</span></td>
           <td><span class="badge bg-${isActive ? 'success' : 'danger'}">${isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
           <td>
+            <button class="btn btn-xs btn-sm btn-outline-success me-1" onclick="editNamedUser('${escapeAttr(u.id)}')"><i class="fa-solid fa-pen me-1"></i>Edit</button>
             <button class="btn btn-xs btn-sm btn-outline-primary me-1" onclick="resetNamedUserPassword('${escapeAttr(u.id)}')">Reset Pass</button>
             <button class="btn btn-xs btn-sm btn-outline-warning me-1" onclick="toggleNamedUserActive('${escapeAttr(u.id)}')">${isActive ? 'Disable' : 'Enable'}</button>
             <button class="btn btn-xs btn-sm btn-outline-danger" onclick="deleteNamedUser('${escapeAttr(u.id)}')"><i class="fa-solid fa-trash"></i></button>
@@ -2173,9 +2560,11 @@
   function renderInfoDirectory() {
     const curUserEl = document.getElementById('info-current-user');
     const curRoleEl = document.getElementById('info-current-role');
+    const curMistakesEl = document.getElementById('info-current-mistakes');
     const curDevEl = document.getElementById('info-current-device');
     if (curUserEl) curUserEl.innerText = currentUserName || 'Guest';
     if (curRoleEl) curRoleEl.innerText = (currentUserRole || 'GUEST').toUpperCase();
+    if (curMistakesEl) curMistakesEl.innerText = currentUserName ? getUserMistakeCount(currentUserName) : 0;
     if (curDevEl) curDevEl.innerText = getDeviceDetails();
 
     const rc = getRoleContacts();
@@ -2212,6 +2601,7 @@
       const telHref = `tel:${escapeAttr(sanitizePhoneForTel(entry.mobile))}`;
       const waDigits = sanitizePhoneForWa(entry.mobile);
       const waHref = waDigits ? `https://wa.me/${waDigits}` : '#';
+      const mistakesVal = getUserMistakeCount(entry.name);
       const statusBadge = entry.active
         ? `<span class="badge bg-success">ACTIVE</span>`
         : `<span class="badge bg-danger">INACTIVE / DISABLED</span>`;
@@ -2223,6 +2613,7 @@
           <td><span class="badge bg-light text-dark border">${escapeAttr(entry.source)}</span></td>
           <td>${escapeAttr(formatDate(entry.entryDate))}</td>
           <td>${escapeAttr(entry.mobile || '-')}</td>
+          <td><span class="badge bg-${mistakesVal > 0 ? 'danger' : 'secondary'}">${mistakesVal}</span></td>
           <td>${statusBadge}</td>
           <td>
             <a href="${telHref}" class="btn btn-sm btn-primary me-1" title="Direct Call ${escapeAttr(entry.name)}">
@@ -2291,6 +2682,7 @@
     const updatedBy = currentUserName || SUPERADMIN_DEFAULT_NAME;
 
     challan.status = newStatus;
+    challan.updatedAt = new Date().toISOString();
     (challan.qrcodes || []).forEach(qId => {
       if (db.qrcodes[qId]) {
         db.qrcodes[qId].status = newStatus;
@@ -2317,7 +2709,7 @@
       updatedBy,
       `Status set to ${newStatus}. Responsible: ${responsiblePerson} (Total Mistakes: ${newMistakeTotal}). Reason: ${reason}`,
       challan.dispatchOfficer || '-',
-      challan.siteReceiver || '-'
+      challan.siteReceiver || challan.receiverName || '-'
     );
 
     reasonInput.value = '';
@@ -2458,6 +2850,7 @@
       c.returnedAt = getLocalDateIso(new Date());
       logAudit(dcNo, 'ALL', 'RETURNABLE RECEIVED BACK', currentUserName || SUPERADMIN_DEFAULT_NAME, `Marked returnable challan ${dcNo} as returned on ${c.returnedAt}.`, '-', '-');
     }
+    c.updatedAt = new Date().toISOString();
     saveData();
     renderReturnableChallansTable();
   }
@@ -2471,6 +2864,7 @@
     renderSuperAdminUsersTable();
     renderInfoDirectory();
     populateSuperAdminStatusSelect();
+    populateReceiverDropdown();
     if (!editingDcNo) setupNewChallanForm();
   }
 
@@ -2479,7 +2873,7 @@
       showLoginModalLocked();
       return;
     }
-    if ((id === 'superadmin' || id === 'backup') && currentUserRole !== 'superadmin') {
+    if (id === 'superadmin' && currentUserRole !== 'superadmin') {
       alert("Access Denied: Super Admin privileges required.");
       return;
     }
@@ -2503,7 +2897,6 @@
     if (id === 'supervisor') populateSupervisorDCSelect();
     if (id === 'reports') { auditCurrentPage = 1; populateAuditFilters(); }
     if (id === 'info') { renderInfoDirectory(); }
-    if (id === 'backup') { applySecurityPermissions(); }
   }
 
   function playScanAlert(type = 'success') {
@@ -2578,6 +2971,7 @@
     document.getElementById('new-show-total').value = '';
 
     populateCustomerDropdown();
+    populateReceiverDropdown('', '');
     const tbody = document.querySelector('#items-table tbody');
     tbody.innerHTML = '';
     setSelectedGlobalRemarkType('');
@@ -2830,7 +3224,7 @@
       { "Sr. No.": 2, "Item Code": "ITM-02", "DESCRIPTION": "Flexible Duct Connector", "Qty": 10, "Unit": "Mtr", "Remark/Amount Value": "1500.00" }
     ];
     const ws = XLSX.utils.json_to_sheet(sampleData);
-    const wb = XLSX.utils.book_new(); XLSX.book_append_sheet(wb, ws, "LineItems");
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "LineItems");
     XLSX.writeFile(wb, "Sample_Challan_Items.xlsx");
   }
 
@@ -2839,11 +3233,21 @@
     const userNameInput = document.getElementById('new-created-by');
     const createdBy = (currentUserName || userNameInput.value).trim();
     if (!createdBy) {
-      alert("User Name is mandatory! Please enter your name before uploading an Excel file.");
+      alert("DC Creator / User Name is mandatory! Please enter your name before uploading an Excel file.");
       userNameInput.focus();
       event.target.value = '';
       return;
     }
+
+    const recCheck = resolveReceiverDetails();
+    if (recCheck.error) {
+      alert(recCheck.error);
+      if (recCheck.focusEl) recCheck.focusEl.focus();
+      event.target.value = '';
+      return;
+    }
+    const { receiverName, receiverMobile, isManual } = recCheck;
+    if (isManual) saveManualReceiverIfNew(receiverName, receiverMobile);
 
     const challanType = document.getElementById('new-dc-type').value;
     if (!challanType) {
@@ -2963,16 +3367,25 @@
               }
             });
 
+            if (db.deletedChallans && db.deletedChallans[dcNo]) {
+              delete db.deletedChallans[dcNo];
+            }
+
             db.challans[dcNo] = {
-              challanNo: dcNo, challanType, createdBy, date: dcDate, poNo, poDate, projectName, customer, address, vehicle,
-              remarkType, showTotal, items, qrcodes: qrcodesArr, status: 'QR GENERATED'
+              challanNo: dcNo, challanType, createdBy, receiverName, receiverMobile, date: dcDate, poNo, poDate, projectName, customer, address, vehicle,
+              remarkType, showTotal, items, qrcodes: qrcodesArr, status: 'QR GENERATED', updatedAt: new Date().toISOString()
             };
             createdChallans.push(dcNo);
-            logAudit(dcNo, 'ALL', 'CHALLAN CREATED VIA BULK EXCEL', createdBy, `By ${createdBy}: Auto-generated chunk ${chunkIdx+1} (${challanType}) with ${qrcodesArr.length} items.`, '-', '-');
+            logAudit(dcNo, 'ALL', 'CHALLAN CREATED VIA BULK EXCEL', createdBy, `By ${createdBy}: Auto-generated chunk ${chunkIdx+1} (${challanType}) with ${qrcodesArr.length} items. Receiver: ${receiverName} (${receiverMobile}).`, '-', `${receiverName} (${receiverMobile})`);
           });
 
           saveData();
+          populateReceiverDropdown(receiverName, receiverMobile);
           document.getElementById('excel-file-input').value = '';
+          const lastChallan = db.challans[createdChallans[createdChallans.length - 1]];
+          if (lastChallan) {
+            showRecipientWhatsAppBanner('BULK CHALLANS GENERATED', lastChallan, 'Receiver', receiverName, receiverMobile, createdBy, `Created ${createdChallans.length} challans: ${createdChallans.join(', ')}`);
+          }
           alert(`Excel contained ${allParsedItems.length} items. Successfully auto-generated ${createdChallans.length} Delivery Challans: ${createdChallans.join(', ')}!`);
           showSection('dashboard');
         }
@@ -2981,7 +3394,7 @@
     reader.readAsArrayBuffer(file);
   }
 
-  function generateDeliveryChallan() {
+  function generateDeliveryChallan(alsoPrintAndShare = false) {
     const dcNo = document.getElementById('new-dc-no').value;
     if (editingDcNo && db.challans[dcNo]) {
       const existingStatus = db.challans[dcNo].status;
@@ -2993,6 +3406,16 @@
 
     const createdByInput = document.getElementById('new-created-by');
     const createdBy = (currentUserName || createdByInput.value).trim();
+
+    const recCheck = resolveReceiverDetails();
+    if (recCheck.error) {
+      alert(recCheck.error);
+      if (recCheck.focusEl) recCheck.focusEl.focus();
+      return;
+    }
+    const { receiverName, receiverMobile, isManual } = recCheck;
+    if (isManual) saveManualReceiverIfNew(receiverName, receiverMobile);
+
     const challanType = document.getElementById('new-dc-type').value;
     const dcDate = document.getElementById('new-dc-date').value;
     const poNo = document.getElementById('new-po-no').value.trim();
@@ -3006,7 +3429,7 @@
     const remarkType = getSelectedGlobalRemarkType();
 
     if (!createdBy) {
-      alert("User Name is mandatory! Please enter your name before saving the challan.");
+      alert("DC Creator / User Name is mandatory! Please enter your name before saving the challan.");
       createdByInput.focus();
       return;
     }
@@ -3111,14 +3534,20 @@
       }
     });
 
+    if (db.deletedChallans && db.deletedChallans[dcNo]) {
+      delete db.deletedChallans[dcNo];
+    }
+
     const originalCreator = isEdit ? (db.challans[dcNo].createdBy || createdBy) : createdBy;
     const prevReturnedAt = isEdit ? db.challans[dcNo].returnedAt : undefined;
 
     db.challans[dcNo] = {
       challanNo: dcNo, challanType, createdBy: originalCreator, lastUpdatedBy: createdBy,
+      receiverName, receiverMobile,
       date: dcDate, poNo, poDate, projectName, customer, address, vehicle,
       remarkType, showTotal, items, qrcodes: qrcodesArr,
       status: isEdit ? db.challans[dcNo].status : 'QR GENERATED',
+      updatedAt: new Date().toISOString(),
       ...(prevReturnedAt ? { returnedAt: prevReturnedAt } : {})
     };
 
@@ -3127,15 +3556,33 @@
       'ALL',
       isEdit ? 'CHALLAN EDITED' : 'CHALLAN CREATED',
       createdBy,
-      `User "${createdBy}" ${isEdit ? 'updated' : 'created'} ${dcNo} (${challanType}) with ${qrcodesArr.length} items.`,
+      `User "${createdBy}" ${isEdit ? 'updated' : 'created'} ${dcNo} (${challanType}) with ${qrcodesArr.length} items. Receiver: ${receiverName} (${receiverMobile}).`,
       '-',
-      '-'
+      `${receiverName} (${receiverMobile})`
     );
     editingDcNo = null;
     saveData();
-    showWhatsAppNotificationBanner(isEdit ? 'CHALLAN UPDATED' : 'CHALLAN GENERATED', db.challans[dcNo], createdBy, findUserMobileByName(createdBy));
-    alert(`Delivery Challan ${dcNo} successfully saved & queued for Cloud sync!`);
+    populateReceiverDropdown(receiverName, receiverMobile);
+
+    showRecipientWhatsAppBanner(
+      isEdit ? 'CHALLAN UPDATED' : 'CHALLAN GENERATED',
+      db.challans[dcNo],
+      'Receiver',
+      receiverName,
+      receiverMobile,
+      createdBy,
+      alsoPrintAndShare ? 'DC sheet opened for PDF/Print along with WhatsApp message.' : '',
+      alsoPrintAndShare
+    );
+
     openPrintChallanTab(dcNo);
+    if (alsoPrintAndShare) {
+      setTimeout(() => {
+        triggerDcPrint('ORIGINAL (FOR CONSIGNEE)');
+      }, 200);
+    } else {
+      alert(`Delivery Challan ${dcNo} saved! WhatsApp message prepared for Receiver: ${receiverName} (${receiverMobile}).`);
+    }
   }
 
   function populatePrintSiteFilter() {
@@ -3193,6 +3640,13 @@
     document.getElementById('dc-view-vehicle-bottom').innerText = c.vehicle || '-';
     document.getElementById('dc-view-user-name').innerText = c.lastUpdatedBy || c.createdBy || '-';
     document.getElementById('dc-table-th-remark').innerText = c.remarkType === 'Amount' ? 'Amount (₹)' : 'Remark';
+
+    const recName = c.receiverName || c.siteReceiver || '-';
+    const recMob = c.receiverMobile || findUserMobileByName(recName);
+    const recFooterEl = document.getElementById('dc-view-receiver-footer');
+    if (recFooterEl) {
+      recFooterEl.innerText = recMob ? `${recName} (${recMob})` : recName;
+    }
 
     const itemsBody = document.getElementById('dc-view-items-body'); itemsBody.innerHTML = '';
 
@@ -3423,13 +3877,14 @@
     document.getElementById('new-show-total').value = c.showTotal === true ? 'YES' : (c.showTotal === false ? 'NO' : '');
     populateCustomerDropdown(); document.getElementById('customer-select').value = c.customer;
     handleCustomerSelect(); document.getElementById('delivery-address-text').value = c.address;
+    populateReceiverDropdown(c.receiverName || c.siteReceiver || '', c.receiverMobile || '');
     setSelectedGlobalRemarkType(c.remarkType || 'Remark');
     const tbody = document.querySelector('#items-table tbody'); tbody.innerHTML = '';
     (c.items || []).forEach(it => addDcItemRow(it));
     onGlobalRemarkTypeChange();
   }
 
-  function deleteChallan(dcNo) {
+  async function deleteChallan(dcNo) {
     const c = db.challans[dcNo];
     if (!c) return;
     if ((c.status === 'IN TRANSIT' || c.status === 'DELIVERED') && currentUserRole !== 'superadmin') {
@@ -3450,10 +3905,32 @@
       return;
     }
 
+    if (!db.deletedChallans || typeof db.deletedChallans !== 'object' || Array.isArray(db.deletedChallans)) {
+      db.deletedChallans = {};
+    }
+    db.deletedChallans[dcNo] = new Date().toISOString();
+
     (c.qrcodes || []).forEach(q => delete db.qrcodes[q]);
+    Object.keys(db.qrcodes || {}).forEach(qrKey => {
+      if (db.qrcodes[qrKey] && db.qrcodes[qrKey].challanNo === dcNo) {
+        delete db.qrcodes[qrKey];
+      }
+    });
     delete db.challans[dcNo];
+
     logAudit(dcNo, 'ALL', 'CHALLAN DELETED', currentUserName || currentUserRole || 'Admin', `Deleted ${dcNo}. Reason: ${reason}`, '-', '-');
-    saveData(); renderDashboard();
+
+    if (syncTimeout) {
+      clearTimeout(syncTimeout);
+      syncTimeout = null;
+    }
+    db = normalizeDbShape(db);
+    localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+    populateDashFilters();
+    renderDashboard();
+    populateSuperAdminStatusSelect();
+
+    await processQueue();
   }
 
   function populateDispatchDCSelect() {
@@ -3541,6 +4018,7 @@
     setScanFeedback('dispatch', 'success', `<i class="fa-solid fa-circle-check me-1"></i>Scanned <code>${escapeAttr(qrcode)}</code> — ${escapeAttr(item.desc)}`);
     item.status = 'DISPATCH SCANNED';
     item.dispatchScan = { officer, time: new Date().toISOString() };
+    db.challans[dcNo].updatedAt = new Date().toISOString();
     logAudit(dcNo, qrcode, 'DISPATCH SCAN', currentUserName || currentUserRole || 'Dispatch', 'Scanned', officer, '-');
     saveData(); loadDispatchData();
   }
@@ -3549,9 +4027,23 @@
     const dcNo = document.getElementById('dispatch-dc-select').value;
     const tbody = document.querySelector('#dispatch-items-table tbody'); tbody.innerHTML = '';
     const confirmBtn = document.getElementById('confirm-dispatch-btn');
-    if (!dcNo) { document.getElementById('dispatch-count').innerText = `0 / 0 Scanned`; confirmBtn.disabled = true; return; }
+    const recPreview = document.getElementById('dispatch-receiver-preview');
 
-    const challan = db.challans[dcNo]; let scanned = 0;
+    if (!dcNo || !db.challans[dcNo]) {
+      if (recPreview) recPreview.value = '';
+      document.getElementById('dispatch-count').innerText = `0 / 0 Scanned`;
+      confirmBtn.disabled = true;
+      return;
+    }
+
+    const challan = db.challans[dcNo];
+    if (recPreview) {
+      const rName = challan.receiverName || challan.siteReceiver || '-';
+      const rMob = challan.receiverMobile || findUserMobileByName(rName);
+      recPreview.value = rMob ? `${rName} (${rMob})` : rName;
+    }
+
+    let scanned = 0;
     (challan.qrcodes || []).forEach(qId => {
       const q = db.qrcodes[qId];
       if (q) {
@@ -3568,14 +4060,28 @@
     const dcNo = document.getElementById('dispatch-dc-select').value;
     const officer = (currentUserRole === 'dispatch' && currentUserName ? currentUserName : document.getElementById('dispatch-officer-name').value).trim() || 'Dispatch Officer';
     const challan = db.challans[dcNo];
+    if (!challan) return;
 
     challan.status = 'IN TRANSIT';
     challan.dispatchOfficer = officer;
+    challan.updatedAt = new Date().toISOString();
     (challan.qrcodes || []).forEach(q => { if (db.qrcodes[q]) db.qrcodes[q].status = 'IN TRANSIT'; });
-    logAudit(dcNo, 'ALL', 'DISPATCH CONFIRMED', currentUserName || currentUserRole || 'Dispatch', 'Status set to IN TRANSIT', officer, '-');
+    logAudit(dcNo, 'ALL', 'DISPATCH CONFIRMED', currentUserName || currentUserRole || 'Dispatch', 'Status set to IN TRANSIT', officer, challan.receiverName || '-');
     saveData();
-    showWhatsAppNotificationBanner('CHALLAN DISPATCHED', challan, officer, findUserMobileByName(officer));
-    alert(`Dispatch confirmed for ${dcNo} by ${officer}!`);
+
+    const recName = challan.receiverName || challan.siteReceiver || 'Receiver';
+    const recMobile = challan.receiverMobile || findUserMobileByName(recName);
+    showRecipientWhatsAppBanner(
+      'DISPATCH SCAN DONE — IN TRANSIT',
+      challan,
+      'Receiver',
+      recName,
+      recMobile,
+      officer,
+      'All items scanned and dispatched. Now IN TRANSIT.'
+    );
+
+    alert(`Dispatch confirmed for ${dcNo} by ${officer}! WhatsApp message prepared for Receiver: ${recName}.`);
     populateDispatchDCSelect();
     loadDispatchData();
   }
@@ -3616,6 +4122,7 @@
     setScanFeedback('supervisor', 'success', `<i class="fa-solid fa-circle-check me-1"></i>Verified at site: <code>${escapeAttr(qrcode)}</code> — ${escapeAttr(item.desc)}`);
     item.status = 'SITE RECEIVED';
     item.siteScan = { supervisor, time: new Date().toISOString() };
+    db.challans[dcNo].updatedAt = new Date().toISOString();
     logAudit(dcNo, qrcode, 'SITE SCAN', supervisor, 'Verified at site', '-', supervisor);
     saveData(); loadSupervisorData();
   }
@@ -3625,14 +4132,23 @@
     const tbody = document.querySelector('#supervisor-items-table tbody');
     const fullBtn = document.getElementById('accept-delivery-btn');
     const partialBtn = document.getElementById('accept-partial-btn');
+    const creatorPreview = document.getElementById('supervisor-creator-preview');
+
     if (!dcNo || !db.challans[dcNo]) {
       tbody.innerHTML = '';
+      if (creatorPreview) creatorPreview.value = '';
       document.getElementById('supervisor-count').innerText = 'Confirmed: 0 / 0';
       if (fullBtn) fullBtn.disabled = true;
       if (partialBtn) partialBtn.disabled = true;
       return;
     }
     const challan = db.challans[dcNo];
+    if (creatorPreview) {
+      const cName = challan.createdBy || '-';
+      const cMob = findUserMobileByName(cName);
+      creatorPreview.value = cMob ? `${cName} (${cMob})` : cName;
+    }
+
     tbody.innerHTML = '';
     let confirmed = 0;
     const totalQrs = (challan.qrcodes || []).length;
@@ -3653,6 +4169,9 @@
 
   function removeSiteScan(qrcode) {
     db.qrcodes[qrcode].status = 'IN TRANSIT'; db.qrcodes[qrcode].siteScan = null;
+    if (db.challans[db.qrcodes[qrcode].challanNo]) {
+      db.challans[db.qrcodes[qrcode].challanNo].updatedAt = new Date().toISOString();
+    }
     logAudit(db.qrcodes[qrcode].challanNo, qrcode, 'SCAN REMOVED', currentUserName || 'Supervisor', 'Reverted', '-', '-');
     saveData(); loadSupervisorData();
   }
@@ -3676,6 +4195,7 @@
 
     challan.status = 'DELIVERED';
     challan.siteReceiver = supervisor;
+    challan.updatedAt = new Date().toISOString();
     if (isPartial || confirmedCount < totalCount) {
       challan.deliveryDiscrepancy = note || `Partial receipt: ${confirmedCount}/${totalCount} units scanned`;
     }
@@ -3694,8 +4214,20 @@
     logAudit(dcNo, 'ALL', (isPartial || confirmedCount < totalCount) ? 'DELIVERY ACCEPTED (DISCREPANCY)' : 'DELIVERY ACCEPTED', supervisor, detailMsg, '-', supervisor);
     if (noteEl) noteEl.value = '';
     saveData();
-    showWhatsAppNotificationBanner((isPartial || confirmedCount < totalCount) ? 'DELIVERY WITH DISCREPANCY' : 'CHALLAN RECEIVED BY USER', challan, supervisor, findUserMobileByName(supervisor), challan.deliveryDiscrepancy || '');
-    alert(`Delivery Challan ${dcNo} recorded by ${supervisor}!`);
+
+    const creatorName = challan.createdBy || 'DC Creator';
+    const creatorMobile = findUserMobileByName(creatorName);
+    showRecipientWhatsAppBanner(
+      (isPartial || confirmedCount < totalCount) ? 'DELIVERY ACCEPTED WITH DISCREPANCY' : 'DELIVERY ACCEPTED BY RECEIVER',
+      challan,
+      'DC Creator',
+      creatorName,
+      creatorMobile,
+      supervisor,
+      challan.deliveryDiscrepancy || `Received by ${supervisor}.`
+    );
+
+    alert(`Delivery Challan ${dcNo} accepted by ${supervisor}! WhatsApp message prepared for DC Creator: ${creatorName}.`);
     populateSupervisorDCSelect();
     loadSupervisorData();
   }
@@ -3844,7 +4376,8 @@
         (c.poNo || '').toLowerCase().includes(searchQ) ||
         (c.vehicle || '').toLowerCase().includes(searchQ) ||
         (c.customer || '').toLowerCase().includes(searchQ) ||
-        (c.projectName || '').toLowerCase().includes(searchQ);
+        (c.projectName || '').toLowerCase().includes(searchQ) ||
+        (c.receiverName || '').toLowerCase().includes(searchQ);
       return matchesSearch
         && (!filterStatus || c.status === filterStatus)
         && (!filterCust || c.customer === filterCust)
@@ -3922,9 +4455,3 @@
 </script>
 </body>
 </html>
-```[cite: 1]
-
-### What Was Removed
-* Removed `admin: '9999'`, `dispatch: '1111'`, and `receiver: '2222'` from `PINS`[cite: 1].
-* Removed `admin`, `dispatch`, and `receiver` entries from `DEFAULT_ROLE_CONTACTS`, `getRoleContacts()`, `findMatchesForPassword()`, and `renderInfoDirectory()`[cite: 1].
-* Removed the Admin, Dispatch, and Receiver PIN mobile fields from the Super Admin panel, keeping Super Admin (`15689`, **Piyush Ganore**) and named users created in **Create & Manage Named Users**[cite: 1].
