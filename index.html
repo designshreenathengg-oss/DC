@@ -280,7 +280,7 @@
       <div class="login-header-brand">
         <img src="LOGO.png" alt="Company Logo" class="login-logo-img" onerror="this.style.display='none'" />
         <h4 class="fw-bold mb-1" style="font-size: 1.25rem; letter-spacing: 0.5px;">SHREE NATH ENGINEERING</h4>
-        <p class="text-white small mb-0"><i class="fa-solid fa-industry me-1 text-primary"></i>SPM, Ducting, Conveyor & Automobile Fabrication</p>
+        <p class="text-muted small mb-0"><i class="fa-solid fa-industry me-1 text-primary"></i>SPM, Ducting, Conveyor & Automobile Fabrication</p>
       </div>
       <div class="modal-body p-4">
         <div class="mb-3">
@@ -365,15 +365,18 @@
           <h5 class="text-success mb-2"><i class="fa-solid fa-database me-2"></i>Backup & Restore Full System Database</h5>
           <p class="text-muted small mb-3">Download a complete JSON snapshot of all challans, QR items, customers, users, mistakes, and audit logs, or restore from a saved backup file and sync to Cloud.</p>
           <div class="row g-3 align-items-end">
-            <div class="col-md-4">
+            <div class="col-md-3">
               <button class="btn btn-success w-100 fw-bold" onclick="downloadDatabaseBackup()"><i class="fa-solid fa-download me-2"></i>Download JSON Backup</button>
             </div>
-            <div class="col-md-5">
+            <div class="col-md-4">
               <label class="form-label small fw-bold mb-1">Select Backup JSON File to Restore</label>
               <input type="file" id="sa-restore-file-input" class="form-control" accept=".json,application/json" />
             </div>
+            <div class="col-md-2">
+              <button class="btn btn-warning w-100 fw-bold" onclick="restoreDatabaseBackup()"><i class="fa-solid fa-upload me-2"></i>Restore Backup</button>
+            </div>
             <div class="col-md-3">
-              <button class="btn btn-danger w-100 fw-bold" onclick="restoreDatabaseBackup()"><i class="fa-solid fa-upload me-2"></i>Restore Backup</button>
+              <button class="btn btn-danger w-100 fw-bold" onclick="wipeAllDatabaseData()"><i class="fa-solid fa-skull-crossbones me-2"></i>Wipe All Data (Cloud + Local)</button>
             </div>
           </div>
         </div>
@@ -472,39 +475,51 @@
             </div>
           </div>
 
-          <!-- Simultaneous Mistakes / Bypass Report -->
-          <div class="mt-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <h6 class="fw-bold m-0"><i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>Mistakes / Bypass Report (Auto-Updated)</h6>
-              <button class="btn btn-sm btn-outline-success" onclick="exportMistakesReportExcel()"><i class="fa-solid fa-file-excel me-1"></i>Export Report</button>
+          <!-- Simultaneous Mistakes / Bypass Report (Shrinks / Expands on User Click) -->
+          <div class="mt-4 border rounded p-3 bg-light">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div style="cursor: pointer;" onclick="toggleMistakesReportPanel()">
+                <h6 class="fw-bold m-0">
+                  <i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>Mistakes / Bypass Report (Auto-Updated)
+                  <span class="badge bg-secondary ms-2" id="sa-mistakes-filter-badge">Collapsed — Click a user to view mistakes</span>
+                </h6>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-outline-primary" id="sa-mistakes-toggle-btn" onclick="toggleMistakesReportPanel()"><i class="fa-solid fa-chevron-down me-1"></i>Show All</button>
+                <button class="btn btn-sm btn-outline-secondary d-none" id="sa-mistakes-clear-filter-btn" onclick="selectMistakeUser(null)"><i class="fa-solid fa-xmark me-1"></i>Clear User Filter</button>
+                <button class="btn btn-sm btn-outline-success" onclick="exportMistakesReportExcel()"><i class="fa-solid fa-file-excel me-1"></i>Export Report</button>
+              </div>
             </div>
-            <div class="table-responsive mb-3">
-              <table class="table table-bordered table-sm align-middle bg-white" id="sa-mistakes-summary-table">
-                <thead class="table-light">
-                  <tr>
-                    <th>Responsible Person</th>
-                    <th>Total Mistakes Count</th>
-                    <th>Last Challan</th>
-                    <th>Latest Reason</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-            <div class="table-responsive">
-              <table class="table table-striped table-bordered table-sm align-middle bg-white" id="sa-mistakes-log-table">
-                <thead class="table-dark">
-                  <tr>
-                    <th>Timestamp</th>
-                    <th>Challan #</th>
-                    <th>Responsible Person</th>
-                    <th>New Status</th>
-                    <th>Bypass Reason</th>
-                    <th>Updated By</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
+            <div id="sa-mistakes-collapsible-body" class="mt-3 d-none">
+              <div class="table-responsive mb-3">
+                <table class="table table-bordered table-sm align-middle bg-white" id="sa-mistakes-summary-table">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Responsible Person (Click to Filter / Shrink)</th>
+                      <th>Total Mistakes Count</th>
+                      <th>Last Challan</th>
+                      <th>Latest Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-striped table-bordered table-sm align-middle bg-white" id="sa-mistakes-log-table">
+                  <thead class="table-dark">
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>Challan #</th>
+                      <th>Responsible Person</th>
+                      <th>New Status</th>
+                      <th>Bypass Reason</th>
+                      <th>Updated By</th>
+                      <th style="width: 70px;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
@@ -1166,6 +1181,7 @@
                   <th>Site Receiver</th>
                   <th>Device / OS Details</th>
                   <th>Details</th>
+                  <th class="sa-audit-action-col d-none" style="width: 65px;">Action</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -1262,6 +1278,42 @@
   </div>
 </div>
 
+
+<!-- Super Admin Edit User Modal (Name, Mobile & Role) -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title"><i class="fa-solid fa-user-pen me-2"></i>Edit User Details & Role</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-user-id" />
+        <div class="mb-3">
+          <label class="form-label fw-bold">User Full Name <span class="text-danger">*</span></label>
+          <input type="text" id="edit-user-name" class="form-control" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">Assigned Role <span class="text-danger">*</span></label>
+          <select id="edit-user-role" class="form-select">
+            <option value="admin">Admin</option>
+            <option value="dispatch">Dispatch</option>
+            <option value="receiver">Receiver</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">Mobile / WhatsApp No. <span class="text-danger">*</span></label>
+          <input type="tel" id="edit-user-mobile" class="form-control" required />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary fw-bold" onclick="saveEditedNamedUser()"><i class="fa-solid fa-floppy-disk me-1"></i>Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- JavaScript Libraries -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -1283,12 +1335,15 @@
     deletedChallans: {},
     qrcodes: {},
     audit: [],
+    deletedAuditIds: {},
     customers: {},
     users: [],
     manualReceivers: [],
     deletedUsers: {},
     mistakeCounts: {},
     mistakeLogs: [],
+    deletedMistakeIds: {},
+    wipeMeta: { wipedAt: null, wipedBy: null },
     roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS))
   };
 
@@ -1309,6 +1364,8 @@
 
   let auditCurrentPage = 1;
   const AUDIT_PAGE_SIZE = 50;
+  let mistakesPanelExpanded = false;
+  let selectedMistakeUserFilter = null;
 
   let activeWaBannerContext = null;
 
@@ -1316,6 +1373,41 @@
   const GRID_CAPACITY = 12;
   const PINS = { superadmin: '15689' };
   const DEFAULT_APP_TITLE = 'SHREE NATH ENGINEERING - Delivery Challan System (Cloud Sync)';
+
+
+  function generateUniqueChallanNumber(reservedSet = new Set()) {
+    const yearShort = new Date().getFullYear().toString().substr(-2);
+    const prefix = `SNE-${yearShort}`;
+    const usedNumbers = new Set(reservedSet);
+    let maxSeq = 0;
+
+    const registerCode = (code) => {
+      if (!code || typeof code !== 'string') return;
+      const trimmed = code.trim().toUpperCase();
+      usedNumbers.add(trimmed);
+      if (trimmed.startsWith(prefix)) {
+        const suffix = trimmed.slice(prefix.length);
+        // Only accept clean 1-to-4 digit sequence numbers (001 - 9999)
+        // Ignores corrupted/concatenated numbers like SNE-262626046
+        if (/^\d{1,4}$/.test(suffix)) {
+          const num = parseInt(suffix, 10);
+          if (num > maxSeq) maxSeq = num;
+        }
+      }
+    };
+
+    // Only scan actual Challan records and deleted Challan keys (do NOT scan QR IDs or Audit text)
+    Object.keys(db.challans || {}).forEach(registerCode);
+    Object.keys(db.deletedChallans || {}).forEach(registerCode);
+
+    let candidateNum = maxSeq + 1;
+    let candidateCode = `${prefix}${String(candidateNum).padStart(3, '0')}`;
+    while (usedNumbers.has(candidateCode)) {
+      candidateNum++;
+      candidateCode = `${prefix}${String(candidateNum).padStart(3, '0')}`;
+    }
+    return candidateCode;
+  }
 
   function escapeAttr(str) {
     if (str === null || str === undefined) return '';
@@ -1764,9 +1856,25 @@
     showLoginModalLocked();
   }
 
+  function getMistakeEntryKey(m) {
+    if (!m) return '';
+    return m.id || `${m.timestamp}|${m.challanNo}|${m.responsiblePerson}|${m.newStatus}`;
+  }
+
+  function getAuditEntryKey(a) {
+    if (!a) return '';
+    return a.id || `${a.timestamp}|${a.challanNo}|${a.qrCode}|${a.action}|${a.actor}`;
+  }
+
   function normalizeDbShape(target) {
     if (!target || typeof target !== 'object') {
-      return { challans: {}, deletedChallans: {}, qrcodes: {}, audit: [], customers: {}, users: [], manualReceivers: [], deletedUsers: {}, mistakeCounts: {}, mistakeLogs: [], roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS)) };
+      return {
+        challans: {}, deletedChallans: {}, qrcodes: {}, audit: [], deletedAuditIds: {},
+        customers: {}, users: [], manualReceivers: [], deletedUsers: {},
+        mistakeCounts: {}, mistakeLogs: [], deletedMistakeIds: {},
+        wipeMeta: { wipedAt: null, wipedBy: null },
+        roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS))
+      };
     }
     if (!target.challans || typeof target.challans !== 'object' || Array.isArray(target.challans)) target.challans = {};
     if (!target.deletedChallans || typeof target.deletedChallans !== 'object' || Array.isArray(target.deletedChallans)) target.deletedChallans = {};
@@ -1776,6 +1884,9 @@
     }
     if (!Array.isArray(target.audit)) {
       target.audit = target.audit ? Object.values(target.audit) : [];
+    }
+    if (!target.deletedAuditIds || typeof target.deletedAuditIds !== 'object' || Array.isArray(target.deletedAuditIds)) {
+      target.deletedAuditIds = {};
     }
     if (!Array.isArray(target.users)) {
       target.users = target.users ? Object.values(target.users) : [];
@@ -1791,6 +1902,12 @@
     }
     if (!Array.isArray(target.mistakeLogs)) {
       target.mistakeLogs = target.mistakeLogs ? Object.values(target.mistakeLogs) : [];
+    }
+    if (!target.deletedMistakeIds || typeof target.deletedMistakeIds !== 'object' || Array.isArray(target.deletedMistakeIds)) {
+      target.deletedMistakeIds = {};
+    }
+    if (!target.wipeMeta || typeof target.wipeMeta !== 'object') {
+      target.wipeMeta = { wipedAt: null, wipedBy: null };
     }
     target.roleContacts = {
       superadmin: {
@@ -1820,6 +1937,20 @@
     const remote = normalizeDbShape(remoteRaw || {});
     const local = normalizeDbShape(localRaw || {});
 
+    // Global wipe barrier: if either remote or local recorded a full wipe, purge any records older than latestWipeMs
+    const remoteWipeMs = remote.wipeMeta && remote.wipeMeta.wipedAt ? new Date(remote.wipeMeta.wipedAt).getTime() : 0;
+    const localWipeMs = local.wipeMeta && local.wipeMeta.wipedAt ? new Date(local.wipeMeta.wipedAt).getTime() : 0;
+    const latestWipeMs = Math.max(remoteWipeMs || 0, localWipeMs || 0);
+    const activeWipeMeta = latestWipeMs > 0
+      ? (remoteWipeMs >= localWipeMs ? remote.wipeMeta : local.wipeMeta)
+      : { wipedAt: null, wipedBy: null };
+
+    const isStaleFromWipe = (tsVal) => {
+      if (!latestWipeMs) return false;
+      const ms = tsVal ? new Date(tsVal).getTime() : 0;
+      return !ms || ms <= latestWipeMs;
+    };
+
     const mergedDeletedChallans = Object.assign({}, remote.deletedChallans || {}, local.deletedChallans || {});
     const mergedChallans = {};
     const allChallanKeys = new Set([
@@ -1830,12 +1961,20 @@
     allChallanKeys.forEach(dcKey => {
       const rDc = remote.challans ? remote.challans[dcKey] : null;
       const lDc = local.challans ? local.challans[dcKey] : null;
-      const chosenDc = lDc || rDc;
+      // Pick whichever copy has the newer updatedAt timestamp
+      let chosenDc = lDc || rDc;
+      if (rDc && lDc) {
+        const rMs = new Date(rDc.updatedAt || rDc.date || 0).getTime();
+        const lMs = new Date(lDc.updatedAt || lDc.date || 0).getTime();
+        chosenDc = rMs > lMs ? rDc : lDc;
+      }
       if (!chosenDc) return;
+
+      const updatedAtMs = new Date(chosenDc.updatedAt || chosenDc.date || 0).getTime();
+      if (isStaleFromWipe(updatedAtMs)) return;
 
       const deletedAtIso = mergedDeletedChallans[dcKey];
       const deletedAtMs = deletedAtIso ? new Date(deletedAtIso).getTime() : 0;
-      const updatedAtMs = new Date(chosenDc.updatedAt || chosenDc.date || 0).getTime();
 
       if (deletedAtMs > 0 && deletedAtMs >= updatedAtMs) {
         return;
@@ -1850,29 +1989,42 @@
     Object.entries(Object.assign({}, remote.qrcodes || {}, local.qrcodes || {})).forEach(([qKey, qObj]) => {
       if (!qObj) return;
       const dcNo = qObj.challanNo;
-      if (dcNo && !mergedChallans[dcNo] && mergedDeletedChallans[dcNo]) {
-        return;
+      if (dcNo && !mergedChallans[dcNo]) {
+        if (mergedDeletedChallans[dcNo] || latestWipeMs > 0) return;
       }
       mergedQrcodes[qKey] = qObj;
     });
 
     const mergedDeletedUsers = Object.assign({}, remote.deletedUsers || {}, local.deletedUsers || {});
+    const mergedDeletedAuditIds = Object.assign({}, remote.deletedAuditIds || {}, local.deletedAuditIds || {});
+    const mergedDeletedMistakeIds = Object.assign({}, remote.deletedMistakeIds || {}, local.deletedMistakeIds || {});
 
     const manualRecMap = new Map();
     [...(remote.manualReceivers || []), ...(local.manualReceivers || [])].forEach(r => {
-      if (r && r.name) {
+      if (r && r.name && !isStaleFromWipe(r.createdAt || r.updatedAt)) {
         manualRecMap.set(r.name.trim().toLowerCase(), r);
       }
+    });
+
+    // Customers: if wiped after local save, only keep customers updated after wipe
+    const mergedCustomers = {};
+    Object.entries(Object.assign({}, remote.customers || {}, local.customers || {})).forEach(([cName, cObj]) => {
+      if (!cObj) return;
+      if (latestWipeMs > 0 && isStaleFromWipe(cObj.updatedAt)) return;
+      mergedCustomers[cName] = cObj;
     });
 
     const merged = {
       challans: mergedChallans,
       deletedChallans: mergedDeletedChallans,
       qrcodes: mergedQrcodes,
-      customers: Object.assign({}, remote.customers, local.customers),
+      customers: mergedCustomers,
       manualReceivers: Array.from(manualRecMap.values()),
       deletedUsers: mergedDeletedUsers,
-      mistakeCounts: Object.assign({}, remote.mistakeCounts, local.mistakeCounts),
+      deletedAuditIds: mergedDeletedAuditIds,
+      deletedMistakeIds: mergedDeletedMistakeIds,
+      wipeMeta: activeWipeMeta,
+      mistakeCounts: latestWipeMs > 0 ? {} : Object.assign({}, remote.mistakeCounts, local.mistakeCounts),
       roleContacts: Object.assign({}, remote.roleContacts, local.roleContacts),
       users: [],
       mistakeLogs: [],
@@ -1882,8 +2034,10 @@
     const userById = new Map();
     [...(remote.users || []), ...(local.users || [])].forEach(u => {
       if (!u || !u.id) return;
-      const deletedAt = mergedDeletedUsers[u.id];
       const updatedAtMs = new Date(u.updatedAt || u.entryDate || 0).getTime();
+      if (isStaleFromWipe(updatedAtMs)) return;
+
+      const deletedAt = mergedDeletedUsers[u.id];
       const deletedAtMs = deletedAt ? new Date(deletedAt).getTime() : 0;
 
       if (deletedAt && deletedAtMs >= updatedAtMs) {
@@ -1904,16 +2058,36 @@
 
     const seenMistakes = new Set();
     [...(local.mistakeLogs || []), ...(remote.mistakeLogs || [])].forEach(m => {
-      const key = `${m.timestamp}|${m.challanNo}|${m.responsiblePerson}|${m.newStatus}`;
+      if (!m) return;
+      if (isStaleFromWipe(m.timestamp)) return;
+      const key = getMistakeEntryKey(m);
+      if (mergedDeletedMistakeIds[key]) return;
       if (!seenMistakes.has(key)) {
         seenMistakes.add(key);
         merged.mistakeLogs.push(m);
       }
     });
+    merged.mistakeLogs.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+
+    // Recompute mistakeCounts cleanly when wipeMeta or deletions are active
+    if (latestWipeMs > 0 || Object.keys(mergedDeletedMistakeIds).length > 0) {
+      const recomputedCounts = {};
+      merged.mistakeLogs.forEach(m => {
+        const p = (m.responsiblePerson || 'Unknown').trim();
+        recomputedCounts[p] = (recomputedCounts[p] || 0) + 1;
+      });
+      merged.mistakeCounts = recomputedCounts;
+      merged.users.forEach(u => {
+        u.mistakesCount = recomputedCounts[u.name] || 0;
+      });
+    }
 
     const seenAudit = new Set();
     [...(local.audit || []), ...(remote.audit || [])].forEach(a => {
-      const key = `${a.timestamp}|${a.challanNo}|${a.qrCode}|${a.action}|${a.actor}`;
+      if (!a) return;
+      if (isStaleFromWipe(a.timestamp)) return;
+      const key = getAuditEntryKey(a);
+      if (mergedDeletedAuditIds[key]) return;
       if (!seenAudit.has(key)) {
         seenAudit.add(key);
         merged.audit.push(a);
@@ -1922,6 +2096,50 @@
     merged.audit.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
 
     return normalizeDbShape(merged);
+  }
+
+  async function wipeAllDatabaseData() {
+    if (currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can wipe the database.");
+      return;
+    }
+    const confirmation = prompt('WARNING: This will permanently wipe ALL challans, QR items, customers, users, mistakes, and logs across Cloud & all connected devices.\nType "WIPE ALL" to confirm:');
+    if (confirmation !== 'WIPE ALL') {
+      alert("Wipe cancelled.");
+      return;
+    }
+
+    if (syncTimeout) {
+      clearTimeout(syncTimeout);
+      syncTimeout = null;
+    }
+
+    const wipedAtIso = new Date().toISOString();
+    const wipedBy = currentUserName || SUPERADMIN_DEFAULT_NAME;
+    const preservedContacts = getRoleContacts();
+
+    db = normalizeDbShape({
+      challans: {},
+      deletedChallans: {},
+      qrcodes: {},
+      audit: [],
+      deletedAuditIds: {},
+      customers: {},
+      users: [],
+      manualReceivers: [],
+      deletedUsers: {},
+      mistakeCounts: {},
+      mistakeLogs: [],
+      deletedMistakeIds: {},
+      wipeMeta: { wipedAt: wipedAtIso, wipedBy },
+      roleContacts: preservedContacts
+    });
+
+    logAudit('SYSTEM', 'ALL', 'DATABASE WIPED', wipedBy, `Full database wiped at ${wipedAtIso}. Stale local caches from earlier timestamps will be ignored.`, '-', '-');
+    localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+    initAppView();
+    await processQueue();
+    alert("All database records wiped and synced to Cloud. Other devices with old local caches will automatically clear stale data on sync.");
   }
 
   // SUPER ADMIN BACKUP & RESTORE
@@ -2414,31 +2632,40 @@
     const u = (db.users || []).find(item => item.id === userId);
     if (!u) return;
 
-    const nextName = prompt(`Edit User Name for "${u.name}":`, u.name);
-    if (nextName === null) return;
-    const trimmedName = nextName.trim();
+    document.getElementById('edit-user-id').value = u.id;
+    document.getElementById('edit-user-name').value = u.name || '';
+    document.getElementById('edit-user-role').value = (u.role || 'admin').toLowerCase();
+    document.getElementById('edit-user-mobile').value = u.mobile || '';
+
+    const modalEl = document.getElementById('editUserModal');
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
+
+  function saveEditedNamedUser() {
+    if (currentUserRole !== 'superadmin') return;
+    const userId = document.getElementById('edit-user-id').value;
+    const u = (db.users || []).find(item => item.id === userId);
+    if (!u) return;
+
+    const trimmedName = document.getElementById('edit-user-name').value.trim();
+    const normalizedRole = document.getElementById('edit-user-role').value.trim().toLowerCase();
+    const trimmedMobile = document.getElementById('edit-user-mobile').value.trim();
+
     if (!trimmedName) {
       alert("User name cannot be empty.");
       return;
     }
-
-    const nextMobile = prompt(`Edit Mobile / WhatsApp No. for "${trimmedName}":`, u.mobile || '');
-    if (nextMobile === null) return;
-    const trimmedMobile = nextMobile.trim();
+    if (!['admin', 'dispatch', 'receiver'].includes(normalizedRole)) {
+      alert("Role must be one of: admin, dispatch, receiver.");
+      return;
+    }
     if (!isValidMobile(trimmedMobile)) {
       alert("Please enter a valid mobile number (at least 10 digits).");
       return;
     }
 
-    const rawRole = prompt(`Edit Role (admin, dispatch, receiver) for "${trimmedName}":`, u.role || 'admin');
-    if (rawRole === null) return;
-    const normalizedRole = rawRole.trim().toLowerCase();
-    if (!['admin', 'dispatch', 'receiver'].includes(normalizedRole)) {
-      alert("Role must be one of: admin, dispatch, receiver.");
-      return;
-    }
-
     const oldName = u.name;
+    const oldRole = (u.role || '').toUpperCase();
     u.name = trimmedName;
     u.mobile = trimmedMobile;
     u.role = normalizedRole;
@@ -2458,7 +2685,7 @@
       'ALL',
       'USER UPDATED',
       currentUserName || SUPERADMIN_DEFAULT_NAME,
-      `Updated user "${oldName}" -> Name: "${trimmedName}", Mobile: "${trimmedMobile}", Role: "${normalizedRole.toUpperCase()}".`,
+      `Updated user "${oldName}" (${oldRole}) -> Name: "${trimmedName}", Mobile: "${trimmedMobile}", Role: "${normalizedRole.toUpperCase()}".`,
       '-',
       '-'
     );
@@ -2466,7 +2693,10 @@
     renderSuperAdminUsersTable();
     populateReceiverDropdown();
     previewPasswordIdentity();
-    alert(`Updated user "${trimmedName}" (${trimmedMobile}).`);
+
+    const modalEl = document.getElementById('editUserModal');
+    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+    alert(`Updated user "${trimmedName}" (${normalizedRole.toUpperCase()}, ${trimmedMobile}).`);
   }
 
   function resetNamedUserPassword(userId) {
@@ -2539,15 +2769,17 @@
       const mCount = getUserMistakeCount(u.name);
       tbody.innerHTML += `
         <tr>
-          <td class="fw-semibold">${escapeAttr(u.name)}</td>
+          <td class="fw-semibold" style="cursor: pointer;" title="Click to view/shrink mistakes for ${escapeAttr(u.name)}" onclick="selectMistakeUser('${escapeAttr(u.name)}')">
+            <span class="text-primary text-decoration-underline">${escapeAttr(u.name)}</span>
+          </td>
           <td><span class="badge bg-secondary">${escapeAttr((u.role || '').toUpperCase())}</span></td>
           <td>${escapeAttr(u.mobile || '-')}</td>
           <td>${escapeAttr(formatDate(u.entryDate))}</td>
           <td><code>${escapeAttr(u.password)}</code></td>
-          <td><span class="badge bg-${mCount > 0 ? 'danger' : 'light text-dark border'}">${mCount}</span></td>
+          <td style="cursor: pointer;" onclick="selectMistakeUser('${escapeAttr(u.name)}')" title="Click to toggle mistakes view"><span class="badge bg-${mCount > 0 ? 'danger' : 'light text-dark border'}">${mCount}</span></td>
           <td><span class="badge bg-${isActive ? 'success' : 'danger'}">${isActive ? 'ACTIVE' : 'DISABLED'}</span></td>
           <td>
-            <button class="btn btn-xs btn-sm btn-outline-success me-1" onclick="editNamedUser('${escapeAttr(u.id)}')"><i class="fa-solid fa-pen me-1"></i>Edit</button>
+            <button class="btn btn-xs btn-sm btn-outline-success me-1" onclick="editNamedUser('${escapeAttr(u.id)}')"><i class="fa-solid fa-pen me-1"></i>Edit Role/Info</button>
             <button class="btn btn-xs btn-sm btn-outline-primary me-1" onclick="resetNamedUserPassword('${escapeAttr(u.id)}')">Reset Pass</button>
             <button class="btn btn-xs btn-sm btn-outline-warning me-1" onclick="toggleNamedUserActive('${escapeAttr(u.id)}')">${isActive ? 'Disable' : 'Enable'}</button>
             <button class="btn btn-xs btn-sm btn-outline-danger" onclick="deleteNamedUser('${escapeAttr(u.id)}')"><i class="fa-solid fa-trash"></i></button>
@@ -2692,6 +2924,7 @@
     const newMistakeTotal = incrementUserMistakeCount(responsiblePerson);
     if (!Array.isArray(db.mistakeLogs)) db.mistakeLogs = [];
     const mistakeEntry = {
+      id: 'MST_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       timestamp: new Date().toISOString(),
       challanNo: dcNo,
       responsiblePerson,
@@ -2720,24 +2953,117 @@
     alert(`Challan ${dcNo} updated to ${newStatus}. ${responsiblePerson} now has ${newMistakeTotal} mistake count(s) and the report is updated.`);
   }
 
+  function toggleMistakesReportPanel() {
+    mistakesPanelExpanded = !mistakesPanelExpanded;
+    if (!mistakesPanelExpanded) {
+      selectedMistakeUserFilter = null;
+    }
+    renderMistakesReport();
+  }
+
+  function selectMistakeUser(personName) {
+    if (!personName) {
+      selectedMistakeUserFilter = null;
+      mistakesPanelExpanded = false;
+    } else if (mistakesPanelExpanded && selectedMistakeUserFilter && selectedMistakeUserFilter.toLowerCase() === personName.toLowerCase()) {
+      // Clicking the same user again shrinks/collapses the report
+      selectedMistakeUserFilter = null;
+      mistakesPanelExpanded = false;
+    } else {
+      selectedMistakeUserFilter = personName;
+      mistakesPanelExpanded = true;
+    }
+    renderMistakesReport();
+    const panelBody = document.getElementById('sa-mistakes-collapsible-body');
+    if (panelBody && mistakesPanelExpanded) {
+      panelBody.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  function deleteSingleMistakeLog(mistakeKey) {
+    if (currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can delete mistake entries.");
+      return;
+    }
+    const idx = (db.mistakeLogs || []).findIndex(m => getMistakeEntryKey(m) === mistakeKey);
+    if (idx === -1) return;
+
+    const target = db.mistakeLogs[idx];
+    if (!confirm(`Delete mistake entry for "${target.responsiblePerson}" on Challan ${target.challanNo}?`)) return;
+
+    if (!db.deletedMistakeIds || typeof db.deletedMistakeIds !== 'object') db.deletedMistakeIds = {};
+    db.deletedMistakeIds[mistakeKey] = new Date().toISOString();
+    db.mistakeLogs.splice(idx, 1);
+
+    const person = (target.responsiblePerson || 'Unknown').trim();
+    const curCount = getUserMistakeCount(person);
+    const nextCount = Math.max(0, curCount - 1);
+    if (!db.mistakeCounts || typeof db.mistakeCounts !== 'object') db.mistakeCounts = {};
+    db.mistakeCounts[person] = nextCount;
+    const uObj = (db.users || []).find(u => (u.name || '').trim().toLowerCase() === person.toLowerCase());
+    if (uObj) uObj.mistakesCount = nextCount;
+
+    logAudit(
+      target.challanNo || 'SYSTEM',
+      'ALL',
+      'MISTAKE ENTRY DELETED',
+      currentUserName || SUPERADMIN_DEFAULT_NAME,
+      `Deleted mistake entry for "${person}" (Reason: ${target.reason || '-'}). Updated count: ${nextCount}.`,
+      '-',
+      '-'
+    );
+    saveData();
+    renderSuperAdminUsersTable();
+    renderMistakesReport();
+  }
+
   function renderMistakesReport() {
+    const bodyEl = document.getElementById('sa-mistakes-collapsible-body');
+    const badgeEl = document.getElementById('sa-mistakes-filter-badge');
+    const toggleBtn = document.getElementById('sa-mistakes-toggle-btn');
+    const clearBtn = document.getElementById('sa-mistakes-clear-filter-btn');
     const summaryBody = document.querySelector('#sa-mistakes-summary-table tbody');
     const logBody = document.querySelector('#sa-mistakes-log-table tbody');
     if (!summaryBody || !logBody) return;
 
+    const allLogs = Array.isArray(db.mistakeLogs) ? db.mistakeLogs : [];
+    const totalMistakeRecords = allLogs.length;
+
+    if (bodyEl) {
+      bodyEl.classList.toggle('d-none', !mistakesPanelExpanded);
+    }
+    if (toggleBtn) {
+      toggleBtn.innerHTML = mistakesPanelExpanded
+        ? '<i class="fa-solid fa-chevron-up me-1"></i>Shrink / Collapse'
+        : `<i class="fa-solid fa-chevron-down me-1"></i>Show All (${totalMistakeRecords})`;
+    }
+    if (clearBtn) {
+      clearBtn.classList.toggle('d-none', !selectedMistakeUserFilter);
+    }
+    if (badgeEl) {
+      if (!mistakesPanelExpanded) {
+        badgeEl.className = 'badge bg-secondary ms-2';
+        badgeEl.innerText = `Shrunk (${totalMistakeRecords} total) — Click any user to view`;
+      } else if (selectedMistakeUserFilter) {
+        badgeEl.className = 'badge bg-danger ms-2';
+        badgeEl.innerText = `Filtered: ${selectedMistakeUserFilter} (Click again to shrink)`;
+      } else {
+        badgeEl.className = 'badge bg-info text-dark ms-2';
+        badgeEl.innerText = `Showing All (${totalMistakeRecords})`;
+      }
+    }
+
     summaryBody.innerHTML = '';
     logBody.innerHTML = '';
 
-    const logs = Array.isArray(db.mistakeLogs) ? db.mistakeLogs : [];
     const countsMap = new Map();
-
     if (db.mistakeCounts && typeof db.mistakeCounts === 'object') {
       Object.entries(db.mistakeCounts).forEach(([person, cnt]) => {
         countsMap.set(person, { person, count: Number(cnt) || 0, lastChallan: '-', lastReason: '-' });
       });
     }
 
-    logs.forEach(item => {
+    allLogs.forEach(item => {
       const person = item.responsiblePerson || 'Unassigned';
       const current = countsMap.get(person) || { person, count: 0, lastChallan: '-', lastReason: '-' };
       const existingCount = Math.max(current.count, getUserMistakeCount(person));
@@ -2754,9 +3080,10 @@
       summaryBody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">No status bypass mistakes recorded yet.</td></tr>`;
     } else {
       summaryRows.forEach(r => {
+        const isSelected = selectedMistakeUserFilter && r.person.toLowerCase() === selectedMistakeUserFilter.toLowerCase();
         summaryBody.innerHTML += `
-          <tr>
-            <td class="fw-bold">${escapeAttr(r.person)}</td>
+          <tr class="${isSelected ? 'table-danger' : ''}" style="cursor: pointer;" onclick="selectMistakeUser('${escapeAttr(r.person)}')">
+            <td class="fw-bold"><span class="text-primary text-decoration-underline">${escapeAttr(r.person)}</span></td>
             <td><span class="badge bg-danger">${r.count}</span></td>
             <td><strong>${escapeAttr(r.lastChallan)}</strong></td>
             <td>${escapeAttr(r.lastReason)}</td>
@@ -2765,10 +3092,18 @@
       });
     }
 
-    if (logs.length === 0) {
-      logBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">No bypass entries in report.</td></tr>`;
+    const visibleLogs = selectedMistakeUserFilter
+      ? allLogs.filter(entry => (entry.responsiblePerson || '').toLowerCase() === selectedMistakeUserFilter.toLowerCase())
+      : allLogs;
+
+    if (visibleLogs.length === 0) {
+      logBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No bypass entries found${selectedMistakeUserFilter ? ' for ' + escapeAttr(selectedMistakeUserFilter) : ''}.</td></tr>`;
     } else {
-      logs.forEach(entry => {
+      visibleLogs.forEach(entry => {
+        const mKey = getMistakeEntryKey(entry);
+        const delBtn = currentUserRole === 'superadmin'
+          ? `<button class="btn btn-xs btn-sm btn-outline-danger" onclick="deleteSingleMistakeLog('${escapeAttr(mKey)}')" title="Delete Mistake Entry"><i class="fa-solid fa-trash"></i></button>`
+          : '-';
         logBody.innerHTML += `
           <tr>
             <td>${escapeAttr(formatDateTime(entry.timestamp))}</td>
@@ -2777,6 +3112,7 @@
             <td><span class="badge bg-warning text-dark">${escapeAttr(entry.newStatus)}</span></td>
             <td>${escapeAttr(entry.reason)}</td>
             <td>${escapeAttr(entry.updatedBy)}</td>
+            <td class="text-center">${delBtn}</td>
           </tr>
         `;
       });
@@ -2944,11 +3280,7 @@
     editingDcNo = null;
     selectedCustomerForDelete = null;
     document.getElementById('form-title-text').innerText = 'Create Delivery Challan';
-    const keys = Object.keys(db.challans);
-    let nextNum = keys.length + 1;
-    const yearShort = new Date().getFullYear().toString().substr(-2);
-
-    document.getElementById('new-dc-no').value = `SNE-${yearShort}${String(nextNum).padStart(3, '0')}`;
+    document.getElementById('new-dc-no').value = generateUniqueChallanNumber();
     const creatorInput = document.getElementById('new-created-by');
     creatorInput.value = currentUserName || '';
     if (currentUserName && currentUserRole !== 'superadmin') {
@@ -3344,11 +3676,10 @@
           }
 
           let createdChallans = [];
+          const reservedDcSet = new Set();
           chunks.forEach((chunk, chunkIdx) => {
-            const keys = Object.keys(db.challans);
-            let nextNum = keys.length + 1;
-            const yearShort = new Date().getFullYear().toString().substr(-2);
-            const dcNo = `SNE-${yearShort}${String(nextNum).padStart(3, '0')}`;
+            const dcNo = generateUniqueChallanNumber(reservedDcSet);
+            reservedDcSet.add(dcNo);
 
             let items = [], qrcodesArr = [];
             chunk.forEach((it, rowIdx) => {
@@ -3395,7 +3726,11 @@
   }
 
   function generateDeliveryChallan(alsoPrintAndShare = false) {
-    const dcNo = document.getElementById('new-dc-no').value;
+    let dcNo = document.getElementById('new-dc-no').value;
+    if (!editingDcNo && (db.challans[dcNo] || (db.deletedChallans && db.deletedChallans[dcNo]))) {
+      dcNo = generateUniqueChallanNumber();
+      document.getElementById('new-dc-no').value = dcNo;
+    }
     if (editingDcNo && db.challans[dcNo]) {
       const existingStatus = db.challans[dcNo].status;
       if ((existingStatus === 'IN TRANSIT' || existingStatus === 'DELIVERED') && currentUserRole !== 'superadmin') {
@@ -4301,8 +4636,15 @@
     const startOffset = (auditCurrentPage - 1) * AUDIT_PAGE_SIZE;
     const pageRows = filtered.slice(startOffset, startOffset + AUDIT_PAGE_SIZE);
 
+    const isSuperAdmin = currentUserRole === 'superadmin';
+    document.querySelectorAll('.sa-audit-action-col').forEach(el => el.classList.toggle('d-none', !isSuperAdmin));
+
     pageRows.forEach(a => {
+      const aKey = getAuditEntryKey(a);
       const dcLink = db.challans[a.challanNo] ? `<a href="#" onclick="openPrintChallanTab('${escapeAttr(a.challanNo)}'); return false;" class="text-primary fw-bold text-decoration-underline" title="Click to view full DC">${escapeAttr(a.challanNo)}</a>` : escapeAttr(a.challanNo);
+      const actionCell = isSuperAdmin
+        ? `<td class="text-center"><button class="btn btn-xs btn-sm btn-outline-danger" onclick="deleteSingleAuditLog('${escapeAttr(aKey)}')" title="Delete this log entry"><i class="fa-solid fa-trash"></i></button></td>`
+        : '';
       tbody.innerHTML += `
         <tr>
           <td>${escapeAttr(formatDateTime(a.timestamp))}</td>
@@ -4314,6 +4656,7 @@
           <td><span class="text-success fw-semibold">${escapeAttr(a.siteReceiver || '-')}</span></td>
           <td><span class="badge bg-light text-dark border">${escapeAttr(a.deviceInfo)}</span></td>
           <td>${escapeAttr(a.details)}</td>
+          ${actionCell}
         </tr>
       `;
     });
@@ -4321,9 +4664,27 @@
     renderAuditPagination(filtered.length, totalPages);
   }
 
+  function deleteSingleAuditLog(auditKey) {
+    if (currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can delete individual log entries.");
+      return;
+    }
+    const idx = (db.audit || []).findIndex(a => getAuditEntryKey(a) === auditKey);
+    if (idx === -1) return;
+    const entry = db.audit[idx];
+    if (!confirm(`Delete log entry "${entry.action}" (${entry.challanNo})?`)) return;
+
+    if (!db.deletedAuditIds || typeof db.deletedAuditIds !== 'object') db.deletedAuditIds = {};
+    db.deletedAuditIds[auditKey] = new Date().toISOString();
+    db.audit.splice(idx, 1);
+    saveData();
+    renderAuditTrail();
+  }
+
   function logAudit(challanNo, qrCode, action, actor, details, dispatchPerson = '-', siteReceiver = '-') {
     if (!Array.isArray(db.audit)) db.audit = [];
     db.audit.unshift({
+      id: 'AUD_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       timestamp: new Date().toISOString(),
       challanNo,
       qrCode,
@@ -4342,8 +4703,17 @@
       return;
     }
     if (confirm("Delete non-access activity logs? (HTML access, login/logout, and restore logs will be preserved.)")) {
-      const protectedActions = new Set(['HTML PAGE ACCESSED', 'USER LOGIN', 'USER LOGOUT', 'DATABASE RESTORED']);
-      const kept = (db.audit || []).filter(entry => protectedActions.has(entry.action));
+      const protectedActions = new Set(['HTML PAGE ACCESSED', 'USER LOGIN', 'USER LOGOUT', 'DATABASE RESTORED', 'DATABASE WIPED']);
+      if (!db.deletedAuditIds || typeof db.deletedAuditIds !== 'object') db.deletedAuditIds = {};
+      const nowIso = new Date().toISOString();
+      const kept = [];
+      (db.audit || []).forEach(entry => {
+        if (protectedActions.has(entry.action)) {
+          kept.push(entry);
+        } else {
+          db.deletedAuditIds[getAuditEntryKey(entry)] = nowIso;
+        }
+      });
       db.audit = kept;
       logAudit('SYSTEM', 'ALL', 'ACTIVITY LOGS CLEARED', currentUserName || SUPERADMIN_DEFAULT_NAME, 'Cleared activity logs while preserving access/login/restore history.', '-', '-');
       auditCurrentPage = 1;
