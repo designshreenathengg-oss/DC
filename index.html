@@ -314,11 +314,12 @@
       <nav class="nav flex-column">
         <a class="nav-link active role-sec role-superadmin" href="#" onclick="showSection('superadmin')"><i class="fa-solid fa-user-shield me-2"></i>Super Admin Panel</a>
         <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('dashboard')"><i class="fa-solid fa-chart-line me-2"></i>Dashboard</a>
+        <a class="nav-link role-sec role-superadmin role-admin role-coordinator" href="#" onclick="showSection('predispatch')"><i class="fa-solid fa-clipboard-list me-2"></i>Pre-Dispatch List</a>
         <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('create-challan')"><i class="fa-solid fa-file-circle-plus me-2"></i>New / Edit Challan</a>
         <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('print-challan')"><i class="fa-solid fa-print me-2"></i>Print Delivery Challan</a>
         <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('print-qrcodes')"><i class="fa-solid fa-qrcode me-2"></i>Print QR Codes</a>
-        <a class="nav-link role-sec role-superadmin role-admin role-dispatch" href="#" onclick="showSection('dispatch')"><i class="fa-solid fa-boxes-packing me-2"></i>Dispatch Scan</a>
-        <a class="nav-link role-sec role-superadmin role-admin role-receiver" href="#" onclick="showSection('supervisor')"><i class="fa-solid fa-clipboard-check me-2"></i>Site Supervisor</a>
+        <a class="nav-link role-sec role-superadmin role-admin role-dispatch role-manual_entry" href="#" onclick="showSection('dispatch')"><i class="fa-solid fa-boxes-packing me-2"></i>Dispatch Scan</a>
+        <a class="nav-link role-sec role-superadmin role-admin role-receiver role-manual_entry" href="#" onclick="showSection('supervisor')"><i class="fa-solid fa-clipboard-check me-2"></i>Site Supervisor</a>
         <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('reports')"><i class="fa-solid fa-clock-rotate-left me-2"></i>Audit & Access Logs</a>
         <a class="nav-link role-sec role-info" href="#" onclick="showSection('info')"><i class="fa-solid fa-circle-info me-2"></i>User & Role Info</a>
       </nav>
@@ -395,7 +396,9 @@
               <select id="sa-new-user-role" class="form-select">
                 <option value="admin">Admin</option>
                 <option value="dispatch">Dispatch</option>
+                <option value="coordinator">Project Coordinator</option>
                 <option value="receiver">Receiver</option>
+                <option value="manual_entry">Manual Entry (Dispatch / Receiver)</option>
               </select>
             </div>
             <div class="col-md-3">
@@ -523,25 +526,43 @@
             </div>
           </div>
 
-          <!-- Returnable Challans Tracker with Filter & Reminder -->
-          <div class="mt-4">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-2">
-              <h6 class="fw-bold m-0"><i class="fa-solid fa-rotate-left me-2 text-info"></i>Returnable Challans Tracker</h6>
+          <!-- Returnable Challans Tracker with Dropdown View, Pending Filter & Clickable DC Inspector -->
+          <div class="mt-4 border rounded p-3 bg-light">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
+              <h6 class="fw-bold m-0"><i class="fa-solid fa-rotate-left me-2 text-info"></i>Returnable Challans Tracker (Dropdown & DC View)</h6>
               <div class="form-check form-switch m-0">
                 <input class="form-check-input" type="checkbox" id="sa-returnable-pending-only" onchange="renderReturnableChallansTable()" />
                 <label class="form-check-label small fw-semibold" for="sa-returnable-pending-only">Pending Return Only</label>
               </div>
             </div>
+
+            <div class="row g-2 align-items-end mb-3">
+              <div class="col-md-7">
+                <label class="form-label small fw-bold mb-1">Select Returnable Challan from Dropdown</label>
+                <select id="sa-returnable-dropdown" class="form-select form-select-sm border-info fw-semibold" onchange="onReturnableDropdownChange()">
+                  <option value="">Choose a Returnable Challan...</option>
+                </select>
+              </div>
+              <div class="col-md-5 d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-info text-dark fw-bold flex-grow-1" onclick="openSelectedReturnableInspector()">
+                  <i class="fa-solid fa-eye me-1"></i>View Items to Return
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1" onclick="openSelectedReturnableDCPrint()">
+                  <i class="fa-solid fa-print me-1"></i>Open Full DC
+                </button>
+              </div>
+            </div>
+
             <div class="table-responsive">
               <table class="table table-bordered table-sm align-middle bg-white" id="sa-returnable-table">
                 <thead class="table-light">
                   <tr>
-                    <th>Challan #</th>
+                    <th>Challan # (Click to View)</th>
                     <th>Customer</th>
                     <th>Project</th>
                     <th>Challan Date</th>
                     <th>Current Status</th>
-                    <th>Return Status</th>
+                    <th>Return Progress</th>
                     <th>Action</th>
                   </tr>
                 </thead>
@@ -629,6 +650,30 @@
           </div>
         </div>
 
+        <!-- Overdue Pre-Dispatch Plans Highlight Banner -->
+        <div id="dash-overdue-plans-alert" class="alert alert-danger border-danger d-none mb-4" role="alert">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-2">
+            <h6 class="fw-bold m-0"><i class="fa-solid fa-triangle-exclamation me-2"></i>Overdue Dispatch Plans (<span id="dash-overdue-plans-count">0</span>)</h6>
+            <button type="button" class="btn btn-sm btn-danger fw-bold" onclick="showSection('predispatch')"><i class="fa-solid fa-clipboard-list me-1"></i>Open Pre-Dispatch List</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered bg-white mb-0 align-middle" id="dash-overdue-plans-table">
+              <thead class="table-danger">
+                <tr>
+                  <th>PDL #</th>
+                  <th>Project</th>
+                  <th>Location</th>
+                  <th>Planned Date</th>
+                  <th>Overdue</th>
+                  <th>Pending Qty</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="row g-3 mb-4">
           <div class="col-md-3">
             <div class="card p-3 bg-primary text-white">
@@ -680,11 +725,146 @@
         </div>
       </div>
 
+      <!-- 1B. PRE-DISPATCH LIST (TO BE DISPATCHED) -->
+      <div id="section-predispatch" class="content-section d-none">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-4">
+          <div>
+            <h3 class="m-0"><i class="fa-solid fa-clipboard-list me-2 text-primary"></i>Pre-Dispatch List (To Be Dispatched)</h3>
+            <small class="text-muted">Project Coordinators create target dispatch lists; Admin plans dispatch dates; quantities auto-subtract when linked to a Delivery Challan.</small>
+          </div>
+          <button class="btn btn-outline-secondary btn-sm" onclick="resetPreDispatchForm()"><i class="fa-solid fa-plus me-1"></i>New Pre-Dispatch List</button>
+        </div>
+
+        <!-- Create / Edit Pre-Dispatch List Card -->
+        <div class="card p-4 mb-4 border-primary">
+          <h5 class="text-primary mb-3" id="pdl-form-title"><i class="fa-solid fa-pen-to-square me-2"></i>Create Pre-Dispatch List</h5>
+          <div class="row g-3 mb-3">
+            <div class="col-md-2">
+              <label class="form-label fw-bold">PDL #</label>
+              <input type="text" id="pdl-id" class="form-control bg-light fw-bold text-primary" readonly />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Project Name <span class="text-danger">*</span></label>
+              <input type="text" id="pdl-project-name" class="form-control border-primary" placeholder="e.g. Site Expansion Phase 2" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Location / Site Address <span class="text-danger">*</span></label>
+              <input type="text" id="pdl-location" class="form-control border-primary" placeholder="e.g. Ambad MIDC, Nashik" list="pdl-location-suggestions" required />
+              <datalist id="pdl-location-suggestions"></datalist>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Customer (Optional)</label>
+              <input type="text" id="pdl-customer" class="form-control" placeholder="Customer name" list="pdl-customer-suggestions" />
+              <datalist id="pdl-customer-suggestions"></datalist>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Target / Plan Date</label>
+              <input type="date" id="pdl-planned-date" class="form-control" />
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+            <h6 class="m-0 fw-bold">Items To Be Dispatched</h6>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="addPdlItemRow()"><i class="fa-solid fa-plus me-1"></i>Add Item Row</button>
+          </div>
+          <div class="table-responsive mb-3">
+            <table class="table table-bordered table-sm align-middle" id="pdl-items-table">
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 50px;">Sr#</th>
+                  <th style="width: 140px;">Item Code</th>
+                  <th>Description <span class="text-danger">*</span></th>
+                  <th style="width: 110px;">Target Qty <span class="text-danger">*</span></th>
+                  <th style="width: 100px;">Unit</th>
+                  <th style="width: 60px;">Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary fw-bold" onclick="savePreDispatchList()"><i class="fa-solid fa-floppy-disk me-2"></i>Save Pre-Dispatch List</button>
+            <button type="button" class="btn btn-outline-secondary" onclick="resetPreDispatchForm()">Clear Form</button>
+          </div>
+        </div>
+
+        <!-- Pending Pre-Dispatch Queue & Admin Planning -->
+        <div class="card p-4">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
+            <h5 class="m-0"><i class="fa-solid fa-clock me-2 text-warning"></i>Pre-Dispatch Lists & Pending Balance</h5>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <input type="text" id="pdl-search" class="form-control form-control-sm" style="width: 220px;" placeholder="Search PDL, project, location..." oninput="renderPreDispatchLists()" />
+              <select id="pdl-status-filter" class="form-select form-select-sm" style="width: 170px;" onchange="renderPreDispatchLists()">
+                <option value="">All Statuses</option>
+                <option value="OPEN">OPEN</option>
+                <option value="PARTIAL">PARTIAL</option>
+                <option value="OVERDUE">OVERDUE ONLY</option>
+                <option value="COMPLETED">COMPLETED</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover table-sm align-middle" id="pdl-summary-table">
+              <thead class="table-light">
+                <tr>
+                  <th>PDL #</th>
+                  <th>Project</th>
+                  <th>Location</th>
+                  <th>Coordinator</th>
+                  <th>Planned Date</th>
+                  <th>Qty (Planned / Sent / Pending)</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <!-- 2. CREATE / EDIT CHALLAN -->
       <div id="section-create-challan" class="content-section d-none">
         <div class="d-flex justify-content-between align-items-center mb-4">
           <h3 id="form-title-text">Create Delivery Challan</h3>
           <button class="btn btn-outline-secondary btn-sm" onclick="resetDcForm()"><i class="fa-solid fa-plus me-1"></i>New Blank Form</button>
+        </div>
+
+        <div class="card p-3 mb-3 border-info bg-light">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-6">
+              <label class="form-label fw-bold text-info-emphasis mb-1"><i class="fa-solid fa-link me-1"></i>Link Pre-Dispatch List (Auto-Subtract Pending Qty)</label>
+              <select id="dc-pdl-select" class="form-select form-select-sm border-info fw-semibold" onchange="onDcPdlSelectChange()">
+                <option value="">None (Standalone Delivery Challan)</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <small class="text-muted">Selecting a Pre-Dispatch List auto-fills Project & Location and loads pending items so dispatched quantities subtract automatically.</small>
+            </div>
+          </div>
+          <div id="dc-pdl-pending-panel" class="mt-3 d-none">
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered bg-white mb-2 align-middle" id="dc-pdl-pending-table">
+                <thead class="table-info">
+                  <tr>
+                    <th style="width: 40px;">Add</th>
+                    <th>Item Code</th>
+                    <th>Description</th>
+                    <th>Planned</th>
+                    <th>Already Sent</th>
+                    <th>Pending Qty</th>
+                    <th>Unit</th>
+                    <th style="width: 110px;">DC Qty</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <button type="button" class="btn btn-sm btn-info text-dark fw-bold" onclick="pullSelectedPdlItemsToDc()">
+              <i class="fa-solid fa-arrow-down me-1"></i>Pull Selected Items into Challan
+            </button>
+          </div>
         </div>
 
         <div class="card p-4 mb-4">
@@ -1011,12 +1191,33 @@
             </div>
 
             <div class="card p-3 mb-3">
-              <h6><i class="fa-solid fa-barcode me-2"></i>Wireless Laser Scanner / Manual Entry</h6>
+              <h6><i class="fa-solid fa-barcode me-2"></i>Wireless Laser Scanner / Manual Code Entry</h6>
               <div class="input-group">
                 <input type="text" id="manual-qrcode-input" class="form-control" placeholder="Scan wireless laser or type code..." onkeydown="if(event.key==='Enter'){handleManualDispatchScan();}" />
                 <button class="btn btn-primary" onclick="handleManualDispatchScan()">Scan</button>
               </div>
               <small class="text-muted d-block mt-1">Wireless Bluetooth/USB laser scanners automatically send Enter key on barcode read.</small>
+            </div>
+
+            <div class="card p-3 mb-3 border-warning">
+              <h6 class="text-warning-emphasis mb-2"><i class="fa-solid fa-keyboard me-2"></i>Manual Entry Mode (No Scan)</h6>
+              <div class="mb-2">
+                <label class="form-label small fw-bold">Entry Mode</label>
+                <select id="dispatch-entry-mode" class="form-select form-select-sm" onchange="toggleDispatchManualMode()">
+                  <option value="scan">QR Scan Mode (Standard)</option>
+                  <option value="manual_entry">Manual Entry (Bypass QR Scan)</option>
+                </select>
+              </div>
+              <div id="dispatch-manual-bypass-box" class="d-none">
+                <div class="mb-2">
+                  <label class="form-label small fw-bold text-danger">Reason for Manual Entry <span class="text-danger">*</span></label>
+                  <input type="text" id="dispatch-manual-reason" class="form-control form-control-sm border-danger" placeholder="e.g. Camera issue / damaged QR sticker" />
+                </div>
+                <button type="button" class="btn btn-warning w-100 btn-sm fw-bold" onclick="confirmManualDispatchWithoutScan()">
+                  <i class="fa-solid fa-pen-to-square me-1"></i>Confirm Dispatch Manually (Log as MANUAL ENTRY)
+                </button>
+                <small class="text-muted d-block mt-1">Logs role/action as <strong>MANUAL ENTRY</strong> in Audit Logs & increments user's manual entry count.</small>
+              </div>
             </div>
           </div>
 
@@ -1080,12 +1281,38 @@
             </div>
 
             <div class="card p-3 mb-3">
-              <h6><i class="fa-solid fa-barcode me-2"></i>Wireless Laser Scanner / Manual Entry</h6>
+              <h6><i class="fa-solid fa-barcode me-2"></i>Wireless Laser Scanner / Manual Code Entry</h6>
               <div class="input-group">
                 <input type="text" id="manual-supervisor-qrcode-input" class="form-control" placeholder="Scan wireless laser or type code..." onkeydown="if(event.key==='Enter'){handleManualSupervisorScan();}" />
                 <button class="btn btn-primary" onclick="handleManualSupervisorScan()">Confirm Item</button>
               </div>
               <small class="text-muted d-block mt-1">Wireless Bluetooth/USB laser scanners automatically send Enter key on barcode read.</small>
+            </div>
+
+            <div class="card p-3 mb-3 border-warning">
+              <h6 class="text-warning-emphasis mb-2"><i class="fa-solid fa-keyboard me-2"></i>Manual Entry Mode (No Scan)</h6>
+              <div class="mb-2">
+                <label class="form-label small fw-bold">Entry Mode</label>
+                <select id="supervisor-entry-mode" class="form-select form-select-sm" onchange="toggleSupervisorManualMode()">
+                  <option value="scan">QR Scan Mode (Standard)</option>
+                  <option value="manual_entry">Manual Entry (Bypass QR Scan)</option>
+                </select>
+              </div>
+              <div id="supervisor-manual-bypass-box" class="d-none">
+                <div class="mb-2">
+                  <label class="form-label small fw-bold text-danger">Reason for Manual Entry <span class="text-danger">*</span></label>
+                  <input type="text" id="supervisor-manual-reason" class="form-control form-control-sm border-danger" placeholder="e.g. Unreadable QR / network issue" />
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <button type="button" class="btn btn-warning w-100 btn-sm fw-bold" onclick="confirmManualReceiptWithoutScan(false)">
+                    <i class="fa-solid fa-pen-to-square me-1"></i>Accept Full Delivery Manually (No Scan)
+                  </button>
+                  <button type="button" class="btn btn-outline-danger w-100 btn-sm fw-bold" onclick="confirmManualReceiptWithoutScan(true)">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i>Accept Manually With Discrepancy
+                  </button>
+                </div>
+                <small class="text-muted d-block mt-1">Logs role/action as <strong>MANUAL ENTRY</strong> in Audit Logs & increments user's manual entry count.</small>
+              </div>
             </div>
 
             <div class="card p-3">
@@ -1279,6 +1506,101 @@
 </div>
 
 
+<!-- Admin Pre-Dispatch Plan Modal -->
+<div class="modal fade" id="pdlPlanModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-warning text-dark">
+        <h5 class="modal-title"><i class="fa-solid fa-calendar-check me-2"></i>Set / Update Dispatch Plan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pdl-plan-id" />
+        <div class="mb-2 small text-muted" id="pdl-plan-meta"></div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">Planned Dispatch Date <span class="text-danger">*</span></label>
+          <input type="date" id="pdl-plan-date" class="form-control" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">Priority</label>
+          <select id="pdl-plan-priority" class="form-select">
+            <option value="NORMAL">Normal</option>
+            <option value="HIGH">High</option>
+            <option value="URGENT">Urgent</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">Vehicle / Transport Hint</label>
+          <input type="text" id="pdl-plan-vehicle" class="form-control" placeholder="e.g. Tempo / MH-15-..." />
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">Admin Notes</label>
+          <textarea id="pdl-plan-notes" class="form-control" rows="2" placeholder="Coordination notes, site contact, etc."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-warning fw-bold" onclick="savePdlPlan()"><i class="fa-solid fa-check me-1"></i>Save Plan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Super Admin Returnable Challan Inspector Modal (What To Be Returned) -->
+<div class="modal fade" id="returnableInspectorModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-dark">
+        <h5 class="modal-title"><i class="fa-solid fa-rotate-left me-2"></i>Returnable Challan Details — <span id="ret-ins-dcno"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-3 small bg-light border rounded p-2">
+          <div class="col-md-4"><strong>Customer:</strong> <span id="ret-ins-customer">-</span></div>
+          <div class="col-md-4"><strong>Project:</strong> <span id="ret-ins-project">-</span></div>
+          <div class="col-md-4"><strong>DC Date:</strong> <span id="ret-ins-date">-</span></div>
+          <div class="col-md-6"><strong>Address:</strong> <span id="ret-ins-address">-</span></div>
+          <div class="col-md-3"><strong>Vehicle:</strong> <span id="ret-ins-vehicle">-</span></div>
+          <div class="col-md-3"><strong>Status:</strong> <span id="ret-ins-status">-</span></div>
+        </div>
+        <h6 class="fw-bold mb-2">Items Sent vs. Pending to Be Returned</h6>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm align-middle" id="ret-ins-items-table">
+            <thead class="table-light">
+              <tr>
+                <th>Sr#</th>
+                <th>Item Code</th>
+                <th>Description</th>
+                <th>Sent Qty</th>
+                <th>Returned Qty</th>
+                <th>Pending Return</th>
+                <th>Unit</th>
+                <th style="width: 110px;">Add Return</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-bold mb-1">Return Remark / Note (Optional)</label>
+          <input type="text" id="ret-ins-note" class="form-control form-control-sm" placeholder="e.g. Received in good condition by..." />
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn-outline-primary btn-sm" onclick="openDcPrintFromReturnableModal()">
+          <i class="fa-solid fa-print me-1"></i>Open Full Printable DC
+        </button>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-success btn-sm fw-bold" onclick="savePartialReturnableQuantities()">
+            <i class="fa-solid fa-check me-1"></i>Save Returned Qty
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Super Admin Edit User Modal (Name, Mobile & Role) -->
 <div class="modal fade" id="editUserModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
@@ -1297,8 +1619,10 @@
           <label class="form-label fw-bold">Assigned Role <span class="text-danger">*</span></label>
           <select id="edit-user-role" class="form-select">
             <option value="admin">Admin</option>
+            <option value="coordinator">Project Coordinator</option>
             <option value="dispatch">Dispatch</option>
             <option value="receiver">Receiver</option>
+            <option value="manual_entry">Manual Entry (Dispatch / Receiver)</option>
           </select>
         </div>
         <div class="mb-3">
@@ -1340,6 +1664,8 @@
     users: [],
     manualReceivers: [],
     deletedUsers: {},
+    preDispatchLists: {},
+    deletedPreDispatchIds: {},
     mistakeCounts: {},
     mistakeLogs: [],
     deletedMistakeIds: {},
@@ -1352,6 +1678,8 @@
   let currentUserRole = null;
   let currentUserName = null;
   let editingDcNo = null;
+  let editingPdlId = null;
+  let activeReturnableInspectorDcNo = null;
   let selectedCustomerForDelete = null;
   let lastSyncTimestamp = null;
 
@@ -1835,10 +2163,14 @@
       showSection('superadmin');
     } else if (currentUserRole === 'admin') {
       showSection('dashboard');
+    } else if (currentUserRole === 'coordinator') {
+      showSection('predispatch');
     } else if (currentUserRole === 'dispatch') {
       showSection('dispatch');
     } else if (currentUserRole === 'receiver') {
       showSection('supervisor');
+    } else if (currentUserRole === 'manual_entry') {
+      showSection('dispatch');
     } else if (currentUserRole) {
       showSection('info');
     }
@@ -1871,6 +2203,7 @@
       return {
         challans: {}, deletedChallans: {}, qrcodes: {}, audit: [], deletedAuditIds: {},
         customers: {}, users: [], manualReceivers: [], deletedUsers: {},
+        preDispatchLists: {}, deletedPreDispatchIds: {},
         mistakeCounts: {}, mistakeLogs: [], deletedMistakeIds: {},
         wipeMeta: { wipedAt: null, wipedBy: null },
         roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS))
@@ -1897,6 +2230,17 @@
     if (!target.deletedUsers || typeof target.deletedUsers !== 'object' || Array.isArray(target.deletedUsers)) {
       target.deletedUsers = {};
     }
+    if (!target.preDispatchLists || typeof target.preDispatchLists !== 'object' || Array.isArray(target.preDispatchLists)) {
+      target.preDispatchLists = {};
+    }
+    if (!target.deletedPreDispatchIds || typeof target.deletedPreDispatchIds !== 'object' || Array.isArray(target.deletedPreDispatchIds)) {
+      target.deletedPreDispatchIds = {};
+    }
+    Object.values(target.preDispatchLists).forEach(p => {
+      if (p && !Array.isArray(p.items)) {
+        p.items = p.items ? Object.values(p.items) : [];
+      }
+    });
     if (!target.mistakeCounts || typeof target.mistakeCounts !== 'object') {
       target.mistakeCounts = {};
     }
@@ -1996,6 +2340,26 @@
     });
 
     const mergedDeletedUsers = Object.assign({}, remote.deletedUsers || {}, local.deletedUsers || {});
+    const mergedDeletedPreDispatchIds = Object.assign({}, remote.deletedPreDispatchIds || {}, local.deletedPreDispatchIds || {});
+    const mergedPreDispatchLists = {};
+    new Set([...Object.keys(remote.preDispatchLists || {}), ...Object.keys(local.preDispatchLists || {})]).forEach(pKey => {
+      const rP = remote.preDispatchLists ? remote.preDispatchLists[pKey] : null;
+      const lP = local.preDispatchLists ? local.preDispatchLists[pKey] : null;
+      let chosenP = lP || rP;
+      if (rP && lP) {
+        const rMs = new Date(rP.updatedAt || rP.createdAt || 0).getTime();
+        const lMs = new Date(lP.updatedAt || lP.createdAt || 0).getTime();
+        chosenP = rMs > lMs ? rP : lP;
+      }
+      if (!chosenP) return;
+      const pUpdatedMs = new Date(chosenP.updatedAt || chosenP.createdAt || 0).getTime();
+      if (isStaleFromWipe(pUpdatedMs)) return;
+      const delIso = mergedDeletedPreDispatchIds[pKey];
+      const delMs = delIso ? new Date(delIso).getTime() : 0;
+      if (delMs > 0 && delMs >= pUpdatedMs) return;
+      if (delMs > 0 && pUpdatedMs > delMs) delete mergedDeletedPreDispatchIds[pKey];
+      mergedPreDispatchLists[pKey] = chosenP;
+    });
     const mergedDeletedAuditIds = Object.assign({}, remote.deletedAuditIds || {}, local.deletedAuditIds || {});
     const mergedDeletedMistakeIds = Object.assign({}, remote.deletedMistakeIds || {}, local.deletedMistakeIds || {});
 
@@ -2021,6 +2385,8 @@
       customers: mergedCustomers,
       manualReceivers: Array.from(manualRecMap.values()),
       deletedUsers: mergedDeletedUsers,
+      preDispatchLists: mergedPreDispatchLists,
+      deletedPreDispatchIds: mergedDeletedPreDispatchIds,
       deletedAuditIds: mergedDeletedAuditIds,
       deletedMistakeIds: mergedDeletedMistakeIds,
       wipeMeta: activeWipeMeta,
@@ -2128,6 +2494,8 @@
       users: [],
       manualReceivers: [],
       deletedUsers: {},
+      preDispatchLists: {},
+      deletedPreDispatchIds: {},
       mistakeCounts: {},
       mistakeLogs: [],
       deletedMistakeIds: {},
@@ -2655,8 +3023,8 @@
       alert("User name cannot be empty.");
       return;
     }
-    if (!['admin', 'dispatch', 'receiver'].includes(normalizedRole)) {
-      alert("Role must be one of: admin, dispatch, receiver.");
+    if (!['admin', 'coordinator', 'dispatch', 'receiver', 'manual_entry'].includes(normalizedRole)) {
+      alert("Role must be one of: admin, coordinator, dispatch, receiver, manual_entry.");
       return;
     }
     if (!isValidMobile(trimmedMobile)) {
@@ -3137,17 +3505,47 @@
     XLSX.writeFile(wb, `DC_Mistakes_Report_${getLocalDateIso(new Date())}.xlsx`);
   }
 
+  function getReturnableChallanSummary(c) {
+    const items = Array.isArray(c.items) ? c.items : [];
+    const retMap = c.itemReturned || {};
+    let totalSent = 0;
+    let totalRet = 0;
+    items.forEach((it, idx) => {
+      const sent = parseInt(it.qty) || 0;
+      const key = `${idx}_${it.code || 'ITM'}`;
+      const ret = c.returnedAt && retMap[key] === undefined ? sent : (parseInt(retMap[key]) || 0);
+      totalSent += sent;
+      totalRet += Math.min(sent, ret);
+    });
+    return { totalSent, totalRet, pending: Math.max(0, totalSent - totalRet) };
+  }
+
   function renderReturnableChallansTable() {
     const tbody = document.querySelector('#sa-returnable-table tbody');
+    const dropdown = document.getElementById('sa-returnable-dropdown');
     if (!tbody) return;
     tbody.innerHTML = '';
 
     const pendingOnly = !!(document.getElementById('sa-returnable-pending-only') && document.getElementById('sa-returnable-pending-only').checked);
     const returnables = Object.values(db.challans).filter(c => {
       if (c.challanType !== 'RETURNABLE CHALLAN') return false;
-      if (pendingOnly && c.returnedAt) return false;
+      const summary = getReturnableChallanSummary(c);
+      if (pendingOnly && (c.returnedAt || summary.pending === 0)) return false;
       return true;
     });
+
+    if (dropdown) {
+      const prevVal = dropdown.value;
+      dropdown.innerHTML = '<option value="">Choose a Returnable Challan...</option>';
+      returnables.forEach(c => {
+        const s = getReturnableChallanSummary(c);
+        const tag = c.returnedAt || s.pending === 0 ? 'RETURNED' : `Pending: ${s.pending}/${s.totalSent}`;
+        dropdown.innerHTML += `<option value="${escapeAttr(c.challanNo)}">${escapeAttr(c.challanNo)} — ${escapeAttr(c.customer)} (${escapeAttr(c.projectName || '-')}) [${tag}]</option>`;
+      });
+      if (prevVal && returnables.some(c => c.challanNo === prevVal)) {
+        dropdown.value = prevVal;
+      }
+    }
 
     if (returnables.length === 0) {
       tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No matching returnable challans found.</td></tr>`;
@@ -3155,16 +3553,26 @@
     }
 
     returnables.forEach(c => {
-      const isReturned = !!c.returnedAt;
+      const s = getReturnableChallanSummary(c);
+      const isReturned = !!c.returnedAt || s.pending === 0;
       tbody.innerHTML += `
         <tr class="${!isReturned ? 'table-warning' : ''}">
-          <td><strong>${escapeAttr(c.challanNo)}</strong></td>
+          <td>
+            <a href="#" class="fw-bold text-primary text-decoration-underline" onclick="openReturnableInspector('${escapeAttr(c.challanNo)}'); return false;" title="Click to inspect items to be returned">
+              ${escapeAttr(c.challanNo)}
+            </a>
+          </td>
           <td>${escapeAttr(c.customer)}</td>
           <td>${escapeAttr(c.projectName || '-')}</td>
           <td>${escapeAttr(formatDate(c.date))}</td>
           <td><span class="badge bg-secondary">${escapeAttr(c.status)}</span></td>
-          <td><span class="badge bg-${isReturned ? 'success' : 'danger'}">${isReturned ? 'RETURNED (' + escapeAttr(formatDate(c.returnedAt)) + ')' : 'PENDING RETURN'}</span></td>
           <td>
+            <span class="badge bg-${isReturned ? 'success' : 'danger'}">
+              ${isReturned ? 'RETURNED' : `PENDING: ${s.pending} / ${s.totalSent}`}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-xs btn-sm btn-outline-info me-1" onclick="openReturnableInspector('${escapeAttr(c.challanNo)}')" title="View items to return"><i class="fa-solid fa-eye"></i></button>
             <button class="btn btn-xs btn-sm btn-outline-${isReturned ? 'secondary' : 'success'} me-1" onclick="toggleChallanReturned('${escapeAttr(c.challanNo)}')">
               ${isReturned ? 'Mark Pending' : 'Mark Returned'}
             </button>
@@ -3173,6 +3581,127 @@
         </tr>
       `;
     });
+  }
+
+  function onReturnableDropdownChange() {
+    const val = document.getElementById('sa-returnable-dropdown')?.value;
+    if (val) openReturnableInspector(val);
+  }
+
+  function openSelectedReturnableInspector() {
+    const val = document.getElementById('sa-returnable-dropdown')?.value;
+    if (!val) {
+      alert('Please select a Returnable Challan from the dropdown first.');
+      return;
+    }
+    openReturnableInspector(val);
+  }
+
+  function openSelectedReturnableDCPrint() {
+    const val = document.getElementById('sa-returnable-dropdown')?.value;
+    if (!val) {
+      alert('Please select a Returnable Challan from the dropdown first.');
+      return;
+    }
+    openPrintChallanTab(val);
+  }
+
+  function openReturnableInspector(dcNo) {
+    const c = db.challans[dcNo];
+    if (!c) return;
+    activeReturnableInspectorDcNo = dcNo;
+    document.getElementById('ret-ins-dcno').innerText = c.challanNo;
+    document.getElementById('ret-ins-customer').innerText = c.customer || '-';
+    document.getElementById('ret-ins-project').innerText = c.projectName || '-';
+    document.getElementById('ret-ins-date').innerText = formatDate(c.date);
+    document.getElementById('ret-ins-address').innerText = c.address || '-';
+    document.getElementById('ret-ins-vehicle').innerText = c.vehicle || '-';
+    document.getElementById('ret-ins-status').innerText = c.returnedAt ? `RETURNED (${formatDate(c.returnedAt)})` : c.status;
+    document.getElementById('ret-ins-note').value = '';
+
+    const tbody = document.querySelector('#ret-ins-items-table tbody');
+    tbody.innerHTML = '';
+    const retMap = c.itemReturned || {};
+    (c.items || []).forEach((it, idx) => {
+      const sent = parseInt(it.qty) || 0;
+      const key = `${idx}_${it.code || 'ITM'}`;
+      const alreadyRet = c.returnedAt && retMap[key] === undefined ? sent : (parseInt(retMap[key]) || 0);
+      const pending = Math.max(0, sent - alreadyRet);
+      tbody.innerHTML += `
+        <tr class="${pending > 0 ? 'table-warning' : 'table-success'}">
+          <td class="text-center">${idx + 1}</td>
+          <td><code>${escapeAttr(it.code || '-')}</code></td>
+          <td>${escapeAttr(it.desc || '-')}</td>
+          <td class="text-center fw-bold">${sent}</td>
+          <td class="text-center">${alreadyRet}</td>
+          <td class="text-center fw-bold text-${pending > 0 ? 'danger' : 'success'}">${pending}</td>
+          <td class="text-center">${escapeAttr(it.unit || 'Nos')}</td>
+          <td>
+            <input type="number" class="form-control form-control-sm ret-add-input" data-key="${escapeAttr(key)}" data-max="${pending}" min="0" max="${pending}" value="${pending}" ${pending === 0 ? 'disabled' : ''} />
+          </td>
+        </tr>
+      `;
+    });
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('returnableInspectorModal')).show();
+  }
+
+  function openDcPrintFromReturnableModal() {
+    if (!activeReturnableInspectorDcNo) return;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('returnableInspectorModal')).hide();
+    openPrintChallanTab(activeReturnableInspectorDcNo);
+  }
+
+  function savePartialReturnableQuantities() {
+    if (currentUserRole !== 'superadmin') {
+      alert('Only Super Admin can update returned quantities.');
+      return;
+    }
+    const dcNo = activeReturnableInspectorDcNo;
+    const c = db.challans[dcNo];
+    if (!c) return;
+
+    if (!c.itemReturned || typeof c.itemReturned !== 'object') c.itemReturned = {};
+    const inputs = document.querySelectorAll('#ret-ins-items-table .ret-add-input');
+    let addedAny = false;
+    inputs.forEach(inp => {
+      const addVal = parseInt(inp.value, 10) || 0;
+      const maxVal = parseInt(inp.dataset.max, 10) || 0;
+      if (addVal > 0) {
+        const safeAdd = Math.min(addVal, maxVal);
+        const key = inp.dataset.key;
+        c.itemReturned[key] = (parseInt(c.itemReturned[key]) || 0) + safeAdd;
+        addedAny = true;
+      }
+    });
+
+    if (!addedAny) {
+      alert('No new return quantity entered.');
+      return;
+    }
+
+    const note = document.getElementById('ret-ins-note').value.trim();
+    const summary = getReturnableChallanSummary(c);
+    if (summary.pending === 0) {
+      c.returnedAt = getLocalDateIso(new Date());
+    } else {
+      delete c.returnedAt;
+    }
+    c.updatedAt = new Date().toISOString();
+
+    logAudit(
+      dcNo,
+      'ALL',
+      summary.pending === 0 ? 'RETURNABLE RECEIVED BACK' : 'RETURNABLE PARTIAL RETURN',
+      currentUserName || SUPERADMIN_DEFAULT_NAME,
+      `Updated returned items. Pending: ${summary.pending}/${summary.totalSent}.${note ? ' Note: ' + note : ''}`,
+      '-',
+      '-'
+    );
+    saveData();
+    renderReturnableChallansTable();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('returnableInspectorModal')).hide();
+    alert(`Return updated for ${dcNo}. Remaining pending qty: ${summary.pending}`);
   }
 
   function toggleChallanReturned(dcNo) {
@@ -3201,6 +3730,8 @@
     renderInfoDirectory();
     populateSuperAdminStatusSelect();
     populateReceiverDropdown();
+    if (typeof populateDcPdlDropdown === 'function') populateDcPdlDropdown();
+    if (typeof renderPreDispatchLists === 'function') renderPreDispatchLists();
     if (!editingDcNo) setupNewChallanForm();
   }
 
@@ -3226,6 +3757,7 @@
 
     if (id === 'superadmin') { syncRoleContactsForm(); renderSuperAdminUsersTable(); populateSuperAdminStatusSelect(); renderMistakesReport(); }
     if (id === 'dashboard') { populateDashFilters(); renderDashboard(); }
+    if (id === 'predispatch') { initPreDispatchSection(); }
     if (id === 'create-challan' && !editingDcNo) setupNewChallanForm();
     if (id === 'print-challan') populatePrintSiteFilter();
     if (id === 'print-qrcodes') { loadStickerConfig(); populatePrintQRCodeSelect(); }
@@ -3304,6 +3836,7 @@
 
     populateCustomerDropdown();
     populateReceiverDropdown('', '');
+    populateDcPdlDropdown('');
     const tbody = document.querySelector('#items-table tbody');
     tbody.innerHTML = '';
     setSelectedGlobalRemarkType('');
@@ -3524,6 +4057,8 @@
     const placeholderText = globalType === 'Amount' ? '0.00' : (globalType === 'Remark' ? 'Remark text' : 'Select Global Type first');
 
     const tr = document.createElement('tr');
+    if (itemData && itemData.pdlId) tr.dataset.pdlId = itemData.pdlId;
+    if (itemData && itemData.pdlLineId) tr.dataset.pdlLineId = itemData.pdlLineId;
     tr.innerHTML = `
       <td class="text-center fw-bold row-index">${rowCount + 1}</td>
       <td><input type="text" class="form-control item-code" value="${escapeAttr(itemData ? (itemData.itemCode || itemData.code || '') : '')}" placeholder="ITM-01"></td>
@@ -3876,15 +4411,32 @@
     const originalCreator = isEdit ? (db.challans[dcNo].createdBy || createdBy) : createdBy;
     const prevReturnedAt = isEdit ? db.challans[dcNo].returnedAt : undefined;
 
+    const linkedPdlId = document.getElementById('dc-pdl-select') ? document.getElementById('dc-pdl-select').value : '';
+    const preDispatchLinks = [];
+    rows.forEach((row) => {
+      const pId = row.dataset.pdlId || linkedPdlId || '';
+      const lineId = row.dataset.pdlLineId || '';
+      const code = row.querySelector('.item-code').value.trim() || 'ITM';
+      const qty = parseInt(row.querySelector('.item-qty').value) || 1;
+      if (pId) preDispatchLinks.push({ listId: pId, lineId, code, qty });
+    });
+    const prevReturnLog = isEdit && Array.isArray(db.challans[dcNo].returnLog) ? db.challans[dcNo].returnLog : [];
+    const prevItemReturned = isEdit && db.challans[dcNo].itemReturned ? db.challans[dcNo].itemReturned : {};
+
     db.challans[dcNo] = {
       challanNo: dcNo, challanType, createdBy: originalCreator, lastUpdatedBy: createdBy,
       receiverName, receiverMobile,
       date: dcDate, poNo, poDate, projectName, customer, address, vehicle,
       remarkType, showTotal, items, qrcodes: qrcodesArr,
+      preDispatchListId: linkedPdlId || '',
+      preDispatchLinks,
       status: isEdit ? db.challans[dcNo].status : 'QR GENERATED',
       updatedAt: new Date().toISOString(),
-      ...(prevReturnedAt ? { returnedAt: prevReturnedAt } : {})
+      ...(prevReturnedAt ? { returnedAt: prevReturnedAt } : {}),
+      ...(prevReturnLog.length ? { returnLog: prevReturnLog } : {}),
+      ...(Object.keys(prevItemReturned).length ? { itemReturned: prevItemReturned } : {})
     };
+    recomputeAllPreDispatchProgress();
 
     logAudit(
       dcNo,
@@ -4252,6 +4804,7 @@
       }
     });
     delete db.challans[dcNo];
+    recomputeAllPreDispatchProgress();
 
     logAudit(dcNo, 'ALL', 'CHALLAN DELETED', currentUserName || currentUserRole || 'Admin', `Deleted ${dcNo}. Reason: ${reason}`, '-', '-');
 
@@ -4268,6 +4821,180 @@
     await processQueue();
   }
 
+
+  function toggleDispatchManualMode() {
+    const modeSel = document.getElementById('dispatch-entry-mode');
+    const box = document.getElementById('dispatch-manual-bypass-box');
+    if (!modeSel || !box) return;
+    if (currentUserRole === 'manual_entry') {
+      modeSel.value = 'manual_entry';
+      modeSel.disabled = true;
+    } else {
+      modeSel.disabled = false;
+    }
+    box.classList.toggle('d-none', modeSel.value !== 'manual_entry');
+  }
+
+  function toggleSupervisorManualMode() {
+    const modeSel = document.getElementById('supervisor-entry-mode');
+    const box = document.getElementById('supervisor-manual-bypass-box');
+    if (!modeSel || !box) return;
+    if (currentUserRole === 'manual_entry') {
+      modeSel.value = 'manual_entry';
+      modeSel.disabled = true;
+    } else {
+      modeSel.disabled = false;
+    }
+    box.classList.toggle('d-none', modeSel.value !== 'manual_entry');
+  }
+
+  function confirmManualDispatchWithoutScan() {
+    const dcNo = document.getElementById('dispatch-dc-select').value;
+    const challan = db.challans[dcNo];
+    if (!challan) {
+      alert('Please select a Delivery Challan first.');
+      return;
+    }
+    const officer = ((currentUserRole === 'dispatch' || currentUserRole === 'manual_entry') && currentUserName
+      ? currentUserName
+      : document.getElementById('dispatch-officer-name').value).trim();
+    const reasonEl = document.getElementById('dispatch-manual-reason');
+    const reason = (reasonEl ? reasonEl.value : '').trim();
+
+    if (!officer) {
+      alert('Dispatch Officer Name is required.');
+      return;
+    }
+    if (!reason) {
+      alert('Please enter a reason for manual entry instead of QR scan.');
+      if (reasonEl) reasonEl.focus();
+      return;
+    }
+    if (!confirm(`Confirm manual dispatch for ${dcNo} without QR scanning? This will be logged as MANUAL ENTRY.`)) {
+      return;
+    }
+
+    (challan.qrcodes || []).forEach(qId => {
+      if (db.qrcodes[qId] && db.qrcodes[qId].status === 'QR GENERATED') {
+        db.qrcodes[qId].status = 'IN TRANSIT';
+        db.qrcodes[qId].dispatchScan = { officer, time: new Date().toISOString(), manual: true, reason };
+      }
+    });
+
+    challan.status = 'IN TRANSIT';
+    challan.dispatchOfficer = officer;
+    challan.updatedAt = new Date().toISOString();
+
+    const logRole = currentUserRole === 'manual_entry' ? 'MANUAL ENTRY' : `${(currentUserRole || 'USER').toUpperCase()} -> MANUAL ENTRY`;
+    logAudit(
+      dcNo,
+      'ALL',
+      'DISPATCH MANUAL ENTRY',
+      `${currentUserName || officer} [${logRole}]`,
+      `Bypassed QR scan. Role changed/recorded as MANUAL ENTRY. Reason: ${reason}`,
+      officer,
+      challan.receiverName || '-'
+    );
+
+    if (reasonEl) reasonEl.value = '';
+    saveData();
+
+    const recName = challan.receiverName || challan.siteReceiver || 'Receiver';
+    const recMobile = challan.receiverMobile || findUserMobileByName(recName);
+    showRecipientWhatsAppBanner(
+      'DISPATCH MANUAL ENTRY — IN TRANSIT',
+      challan,
+      'Receiver',
+      recName,
+      recMobile,
+      officer,
+      `Dispatched manually without QR scan. Reason: ${reason}`
+    );
+
+    alert(`Manual dispatch confirmed for ${dcNo} by ${officer}! Logged as MANUAL ENTRY.`);
+    populateDispatchDCSelect();
+    loadDispatchData();
+  }
+
+  function confirmManualReceiptWithoutScan(isPartial = false) {
+    const dcNo = document.getElementById('supervisor-dc-select').value;
+    const challan = db.challans[dcNo];
+    if (!challan) {
+      alert('Please select an In-Transit Delivery Challan first.');
+      return;
+    }
+    const receiver = ((currentUserRole === 'receiver' || currentUserRole === 'manual_entry') && currentUserName
+      ? currentUserName
+      : document.getElementById('supervisor-name').value).trim();
+    const reasonEl = document.getElementById('supervisor-manual-reason');
+    const reason = (reasonEl ? reasonEl.value : '').trim();
+    const noteEl = document.getElementById('supervisor-discrepancy-note');
+    const note = (noteEl ? noteEl.value : '').trim();
+
+    if (!receiver) {
+      alert('Receiver Name is required.');
+      return;
+    }
+    if (!reason) {
+      alert('Please enter a reason for manual entry instead of QR scan.');
+      if (reasonEl) reasonEl.focus();
+      return;
+    }
+    if (isPartial && !note) {
+      alert('Please enter a discrepancy / short / damage note before accepting with discrepancy.');
+      if (noteEl) noteEl.focus();
+      return;
+    }
+    if (!confirm(`Confirm manual receipt for ${dcNo} without QR scanning? This will be logged as MANUAL ENTRY.`)) {
+      return;
+    }
+
+    (challan.qrcodes || []).forEach(qId => {
+      if (db.qrcodes[qId] && db.qrcodes[qId].status !== 'DELIVERED') {
+        db.qrcodes[qId].status = 'DELIVERED';
+        db.qrcodes[qId].siteScan = { supervisor: receiver, time: new Date().toISOString(), manual: true, reason };
+      }
+    });
+
+    challan.status = 'DELIVERED';
+    challan.siteReceiver = receiver;
+    challan.updatedAt = new Date().toISOString();
+    if (isPartial || note) {
+      challan.deliveryDiscrepancy = note || reason;
+    }
+
+    const logRole = currentUserRole === 'manual_entry' ? 'MANUAL ENTRY' : `${(currentUserRole || 'USER').toUpperCase()} -> MANUAL ENTRY`;
+    logAudit(
+      dcNo,
+      'ALL',
+      isPartial ? 'SITE MANUAL ENTRY (DISCREPANCY)' : 'SITE MANUAL ENTRY',
+      `${currentUserName || receiver} [${logRole}]`,
+      `Bypassed QR scan. Role changed/recorded as MANUAL ENTRY. Reason: ${reason}${note ? ' | Note: ' + note : ''}`,
+      challan.dispatchOfficer || '-',
+      receiver
+    );
+
+    if (reasonEl) reasonEl.value = '';
+    if (noteEl) noteEl.value = '';
+    saveData();
+
+    const creatorName = challan.createdBy || 'DC Creator';
+    const creatorMobile = findUserMobileByName(creatorName);
+    showRecipientWhatsAppBanner(
+      isPartial ? 'DELIVERY MANUAL ENTRY (DISCREPANCY)' : 'DELIVERY MANUAL ENTRY ACCEPTED',
+      challan,
+      'DC Creator',
+      creatorName,
+      creatorMobile,
+      receiver,
+      `Received manually without QR scan. Reason: ${reason}${note ? ' | Note: ' + note : ''}`
+    );
+
+    alert(`Manual receipt confirmed for ${dcNo} by ${receiver}! Logged as MANUAL ENTRY.`);
+    populateSupervisorDCSelect();
+    loadSupervisorData();
+  }
+
   function populateDispatchDCSelect() {
     const sel = document.getElementById('dispatch-dc-select');
     sel.innerHTML = '<option value="">Select Challan...</option>';
@@ -4277,7 +5004,7 @@
       }
     });
     const officerInput = document.getElementById('dispatch-officer-name');
-    if (currentUserRole === 'dispatch' && currentUserName) {
+    if ((currentUserRole === 'dispatch' || currentUserRole === 'manual_entry') && currentUserName) {
       officerInput.value = currentUserName;
       officerInput.readOnly = true;
       officerInput.classList.add('bg-light');
@@ -4285,6 +5012,7 @@
       officerInput.readOnly = false;
       officerInput.classList.remove('bg-light');
     }
+    toggleDispatchManualMode();
     loadDispatchData();
   }
 
@@ -4297,7 +5025,7 @@
       }
     });
     const recInput = document.getElementById('supervisor-name');
-    if (currentUserRole === 'receiver' && currentUserName) {
+    if ((currentUserRole === 'receiver' || currentUserRole === 'manual_entry') && currentUserName) {
       recInput.value = currentUserName;
       recInput.readOnly = true;
       recInput.classList.add('bg-light');
@@ -4305,6 +5033,7 @@
       recInput.readOnly = false;
       recInput.classList.remove('bg-light');
     }
+    toggleSupervisorManualMode();
     loadSupervisorData();
   }
 
@@ -4800,6 +5529,7 @@
     document.getElementById('dash-intransit-units').innerText = totalInTransit;
     document.getElementById('dash-delivered-units').innerText = totalDelivered;
     document.getElementById('dash-pending-units').innerText = totalPending;
+    renderDashboardOverduePlans();
   }
 
   document.getElementById('loginModal').addEventListener('shown.bs.modal', function () {
@@ -4822,6 +5552,485 @@
     showLoginModalLocked();
     fetchCloudData(true);
   };
+  // =========================================================================
+  // PRE-DISPATCH LIST (TO BE DISPATCHED) MODULE
+  // =========================================================================
+  function generateUniquePdlId() {
+    const yearShort = new Date().getFullYear().toString().substr(-2);
+    const prefix = `PDL-${yearShort}`;
+    let maxSeq = 0;
+    const scan = (id) => {
+      if (!id || typeof id !== 'string') return;
+      const up = id.trim().toUpperCase();
+      if (up.startsWith(prefix)) {
+        const suffix = up.slice(prefix.length);
+        if (/^\d{1,4}$/.test(suffix)) {
+          maxSeq = Math.max(maxSeq, parseInt(suffix, 10));
+        }
+      }
+    };
+    Object.keys(db.preDispatchLists || {}).forEach(scan);
+    Object.keys(db.deletedPreDispatchIds || {}).forEach(scan);
+    return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+  }
+
+  function recomputeAllPreDispatchProgress() {
+    const lists = db.preDispatchLists || {};
+    Object.values(lists).forEach(p => {
+      if (!p || !Array.isArray(p.items)) return;
+      p.items.forEach(it => { it.dispatchedQty = 0; });
+    });
+
+    Object.values(db.challans || {}).forEach(ch => {
+      const links = Array.isArray(ch.preDispatchLinks) ? ch.preDispatchLinks : [];
+      links.forEach(lnk => {
+        const list = lists[lnk.listId];
+        if (!list || !Array.isArray(list.items)) return;
+        const qty = parseInt(lnk.qty, 10) || 0;
+        let targetItem = null;
+        if (lnk.lineId) {
+          targetItem = list.items.find(it => it.lineId === lnk.lineId);
+        }
+        if (!targetItem && lnk.code) {
+          targetItem = list.items.find(it => (it.code || '').toLowerCase() === (lnk.code || '').toLowerCase());
+        }
+        if (targetItem) {
+          targetItem.dispatchedQty = (parseInt(targetItem.dispatchedQty, 10) || 0) + qty;
+        }
+      });
+    });
+
+    Object.values(lists).forEach(p => {
+      if (!p || !Array.isArray(p.items)) return;
+      let totalPlanned = 0;
+      let totalSent = 0;
+      p.items.forEach(it => {
+        totalPlanned += parseInt(it.plannedQty, 10) || 0;
+        totalSent += parseInt(it.dispatchedQty, 10) || 0;
+      });
+      if (totalPlanned > 0 && totalSent >= totalPlanned) {
+        p.status = 'COMPLETED';
+      } else if (totalSent > 0) {
+        p.status = 'PARTIAL';
+      } else {
+        p.status = 'OPEN';
+      }
+    });
+  }
+
+  function isPdlOverdue(p) {
+    if (!p || p.status === 'COMPLETED') return false;
+    const pDate = (p.plan && p.plan.plannedDate) ? p.plan.plannedDate : '';
+    if (!pDate) return false;
+    const todayIso = getLocalDateIso(new Date());
+    return pDate < todayIso;
+  }
+
+  function getDaysOverdue(pDate) {
+    if (!pDate) return 0;
+    const today = new Date(getLocalDateIso(new Date()) + 'T00:00:00');
+    const planned = new Date(pDate + 'T00:00:00');
+    const diffMs = today.getTime() - planned.getTime();
+    return Math.max(0, Math.floor(diffMs / 86400000));
+  }
+
+  function initPreDispatchSection() {
+    populatePdlSuggestions();
+    if (!editingPdlId) resetPreDispatchForm();
+    recomputeAllPreDispatchProgress();
+    renderPreDispatchLists();
+  }
+
+  function populatePdlSuggestions() {
+    const locList = document.getElementById('pdl-location-suggestions');
+    const custList = document.getElementById('pdl-customer-suggestions');
+    if (custList) {
+      custList.innerHTML = Object.keys(db.customers || {}).map(c => `<option value="${escapeAttr(c)}"></option>`).join('');
+    }
+    if (locList) {
+      const addrs = new Set();
+      Object.values(db.customers || {}).forEach(c => (c.addresses || []).forEach(a => addrs.add(a)));
+      locList.innerHTML = Array.from(addrs).map(a => `<option value="${escapeAttr(a)}"></option>`).join('');
+    }
+  }
+
+  function resetPreDispatchForm() {
+    editingPdlId = null;
+    const titleEl = document.getElementById('pdl-form-title');
+    if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square me-2"></i>Create Pre-Dispatch List';
+    const idEl = document.getElementById('pdl-id');
+    if (idEl) idEl.value = generateUniquePdlId();
+    if (document.getElementById('pdl-project-name')) document.getElementById('pdl-project-name').value = '';
+    if (document.getElementById('pdl-location')) document.getElementById('pdl-location').value = '';
+    if (document.getElementById('pdl-customer')) document.getElementById('pdl-customer').value = '';
+    if (document.getElementById('pdl-planned-date')) document.getElementById('pdl-planned-date').value = '';
+    const tbody = document.querySelector('#pdl-items-table tbody');
+    if (tbody) {
+      tbody.innerHTML = '';
+      addPdlItemRow();
+    }
+  }
+
+  function addPdlItemRow(itemData = null) {
+    const tbody = document.querySelector('#pdl-items-table tbody');
+    if (!tbody) return;
+    const rowIdx = tbody.querySelectorAll('tr').length + 1;
+    const tr = document.createElement('tr');
+    if (itemData && itemData.lineId) tr.dataset.lineId = itemData.lineId;
+    tr.innerHTML = `
+      <td class="text-center fw-bold pdl-row-idx">${rowIdx}</td>
+      <td><input type="text" class="form-control form-control-sm pdl-item-code" value="${escapeAttr(itemData ? itemData.code || '' : '')}" placeholder="ITM-01" /></td>
+      <td><input type="text" class="form-control form-control-sm pdl-item-desc" value="${escapeAttr(itemData ? itemData.desc || '' : '')}" placeholder="Description" /></td>
+      <td><input type="number" class="form-control form-control-sm pdl-item-qty" value="${escapeAttr(itemData ? itemData.plannedQty || 1 : 1)}" min="1" /></td>
+      <td><input type="text" class="form-control form-control-sm pdl-item-unit" value="${escapeAttr(itemData ? itemData.unit || 'Nos' : 'Nos')}" placeholder="Nos" /></td>
+      <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('tr').remove(); reindexPdlRows();"><i class="fa-solid fa-trash"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  function reindexPdlRows() {
+    document.querySelectorAll('#pdl-items-table tbody tr').forEach((tr, i) => {
+      const idxEl = tr.querySelector('.pdl-row-idx');
+      if (idxEl) idxEl.innerText = i + 1;
+    });
+  }
+
+  function savePreDispatchList() {
+    const id = document.getElementById('pdl-id').value.trim() || generateUniquePdlId();
+    const projectName = document.getElementById('pdl-project-name').value.trim();
+    const location = document.getElementById('pdl-location').value.trim();
+    const customer = document.getElementById('pdl-customer').value.trim();
+    const plannedDate = document.getElementById('pdl-planned-date').value;
+
+    if (!projectName) {
+      alert('Project Name is required for a Pre-Dispatch List.');
+      document.getElementById('pdl-project-name').focus();
+      return;
+    }
+    if (!location) {
+      alert('Location / Site Address is required for a Pre-Dispatch List.');
+      document.getElementById('pdl-location').focus();
+      return;
+    }
+
+    const rows = document.querySelectorAll('#pdl-items-table tbody tr');
+    if (rows.length === 0) {
+      alert('Add at least one item row.');
+      return;
+    }
+
+    const items = [];
+    rows.forEach((tr, idx) => {
+      const code = tr.querySelector('.pdl-item-code').value.trim() || `ITM-${String(idx + 1).padStart(2, '0')}`;
+      const desc = tr.querySelector('.pdl-item-desc').value.trim();
+      const plannedQty = parseInt(tr.querySelector('.pdl-item-qty').value, 10) || 1;
+      const unit = tr.querySelector('.pdl-item-unit').value.trim() || 'Nos';
+      if (desc) {
+        items.push({
+          lineId: tr.dataset.lineId || `L${Date.now()}_${idx}`,
+          code,
+          desc,
+          plannedQty,
+          dispatchedQty: 0,
+          unit
+        });
+      }
+    });
+
+    if (items.length === 0) {
+      alert('Please enter a Description for at least one item.');
+      return;
+    }
+
+    if (!db.preDispatchLists || typeof db.preDispatchLists !== 'object') db.preDispatchLists = {};
+    const prev = db.preDispatchLists[id];
+    const nowIso = new Date().toISOString();
+    const prevPlan = prev && prev.plan ? prev.plan : {};
+
+    db.preDispatchLists[id] = {
+      id,
+      projectName,
+      location,
+      customer,
+      createdBy: prev ? prev.createdBy : (currentUserName || 'Coordinator'),
+      createdAt: prev ? prev.createdAt : nowIso,
+      updatedAt: nowIso,
+      status: prev ? prev.status : 'OPEN',
+      plan: {
+        plannedDate: plannedDate || prevPlan.plannedDate || '',
+        priority: prevPlan.priority || 'NORMAL',
+        vehicleHint: prevPlan.vehicleHint || '',
+        notes: prevPlan.notes || '',
+        plannedBy: prevPlan.plannedBy || ''
+      },
+      items
+    };
+
+    if (db.deletedPreDispatchIds && db.deletedPreDispatchIds[id]) {
+      delete db.deletedPreDispatchIds[id];
+    }
+
+    recomputeAllPreDispatchProgress();
+    logAudit('SYSTEM', id, prev ? 'PRE-DISPATCH UPDATED' : 'PRE-DISPATCH CREATED', currentUserName || 'Coordinator', `Project: ${projectName} | Location: ${location} | Items: ${items.length}`, '-', '-');
+    saveData();
+    resetPreDispatchForm();
+    renderPreDispatchLists();
+    populateDcPdlDropdown();
+    alert(`Pre-Dispatch List ${id} saved!`);
+  }
+
+  function editPreDispatchList(id) {
+    const p = (db.preDispatchLists || {})[id];
+    if (!p) return;
+    editingPdlId = id;
+    showSection('predispatch');
+    document.getElementById('pdl-form-title').innerHTML = `<i class="fa-solid fa-pen-to-square me-2"></i>Edit Pre-Dispatch List (${escapeAttr(id)})`;
+    document.getElementById('pdl-id').value = p.id;
+    document.getElementById('pdl-project-name').value = p.projectName || '';
+    document.getElementById('pdl-location').value = p.location || '';
+    document.getElementById('pdl-customer').value = p.customer || '';
+    document.getElementById('pdl-planned-date').value = (p.plan && p.plan.plannedDate) ? p.plan.plannedDate : '';
+    const tbody = document.querySelector('#pdl-items-table tbody');
+    tbody.innerHTML = '';
+    (p.items || []).forEach(it => addPdlItemRow(it));
+  }
+
+  function deletePreDispatchList(id) {
+    const p = (db.preDispatchLists || {})[id];
+    if (!p) return;
+    if (!confirm(`Delete Pre-Dispatch List "${id}" (${p.projectName})?`)) return;
+    if (!db.deletedPreDispatchIds || typeof db.deletedPreDispatchIds !== 'object') db.deletedPreDispatchIds = {};
+    db.deletedPreDispatchIds[id] = new Date().toISOString();
+    delete db.preDispatchLists[id];
+    logAudit('SYSTEM', id, 'PRE-DISPATCH DELETED', currentUserName || 'Admin', `Deleted pre-dispatch list ${id}.`, '-', '-');
+    saveData();
+    renderPreDispatchLists();
+    populateDcPdlDropdown();
+  }
+
+  function openPdlPlanModal(id) {
+    if (currentUserRole !== 'superadmin' && currentUserRole !== 'admin') {
+      alert('Only Admin or Super Admin can set dispatch plans.');
+      return;
+    }
+    const p = (db.preDispatchLists || {})[id];
+    if (!p) return;
+    document.getElementById('pdl-plan-id').value = id;
+    document.getElementById('pdl-plan-meta').innerText = `${id} — ${p.projectName} (${p.location})`;
+    document.getElementById('pdl-plan-date').value = (p.plan && p.plan.plannedDate) ? p.plan.plannedDate : getLocalDateIso(new Date());
+    document.getElementById('pdl-plan-priority').value = (p.plan && p.plan.priority) ? p.plan.priority : 'NORMAL';
+    document.getElementById('pdl-plan-vehicle').value = (p.plan && p.plan.vehicleHint) ? p.plan.vehicleHint : '';
+    document.getElementById('pdl-plan-notes').value = (p.plan && p.plan.notes) ? p.plan.notes : '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('pdlPlanModal')).show();
+  }
+
+  function savePdlPlan() {
+    const id = document.getElementById('pdl-plan-id').value;
+    const p = (db.preDispatchLists || {})[id];
+    if (!p) return;
+    const plannedDate = document.getElementById('pdl-plan-date').value;
+    if (!plannedDate) {
+      alert('Planned Dispatch Date is required.');
+      return;
+    }
+    p.plan = {
+      plannedDate,
+      priority: document.getElementById('pdl-plan-priority').value || 'NORMAL',
+      vehicleHint: document.getElementById('pdl-plan-vehicle').value.trim(),
+      notes: document.getElementById('pdl-plan-notes').value.trim(),
+      plannedBy: currentUserName || 'Admin'
+    };
+    p.updatedAt = new Date().toISOString();
+    logAudit('SYSTEM', id, 'DISPATCH PLAN UPDATED', currentUserName || 'Admin', `Planned Date: ${plannedDate} | Priority: ${p.plan.priority}`, '-', '-');
+    saveData();
+    renderPreDispatchLists();
+    renderDashboardOverduePlans();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('pdlPlanModal')).hide();
+  }
+
+  function renderPreDispatchLists() {
+    const tbody = document.querySelector('#pdl-summary-table tbody');
+    if (!tbody) return;
+    recomputeAllPreDispatchProgress();
+    const search = (document.getElementById('pdl-search')?.value || '').trim().toLowerCase();
+    const statusFilter = document.getElementById('pdl-status-filter')?.value || '';
+
+    const lists = Object.values(db.preDispatchLists || {})
+      .filter(p => {
+        const overdue = isPdlOverdue(p);
+        if (statusFilter === 'OVERDUE' && !overdue) return false;
+        if (statusFilter && statusFilter !== 'OVERDUE' && p.status !== statusFilter) return false;
+        if (!search) return true;
+        return `${p.id} ${p.projectName} ${p.location} ${p.customer} ${p.createdBy}`.toLowerCase().includes(search);
+      })
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+    tbody.innerHTML = '';
+    if (lists.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">No pre-dispatch lists found.</td></tr>`;
+      return;
+    }
+
+    const canPlan = currentUserRole === 'superadmin' || currentUserRole === 'admin';
+    lists.forEach(p => {
+      let planned = 0, sent = 0;
+      (p.items || []).forEach(it => {
+        planned += parseInt(it.plannedQty, 10) || 0;
+        sent += parseInt(it.dispatchedQty, 10) || 0;
+      });
+      const pending = Math.max(0, planned - sent);
+      const overdue = isPdlOverdue(p);
+      const pDate = (p.plan && p.plan.plannedDate) ? formatDate(p.plan.plannedDate) : '<span class="text-muted">Not planned</span>';
+      const badgeClass = overdue ? 'danger' : (p.status === 'COMPLETED' ? 'success' : (p.status === 'PARTIAL' ? 'warning text-dark' : 'secondary'));
+      const statusText = overdue ? `OVERDUE (${getDaysOverdue(p.plan.plannedDate)}d)` : p.status;
+
+      tbody.innerHTML += `
+        <tr class="${overdue ? 'table-danger' : ''}">
+          <td class="fw-bold">${escapeAttr(p.id)}</td>
+          <td>${escapeAttr(p.projectName)}</td>
+          <td>${escapeAttr(p.location)}</td>
+          <td>${escapeAttr(p.createdBy || '-')}</td>
+          <td>${pDate}</td>
+          <td>
+            <span class="fw-semibold">${planned}</span> / <span class="text-success">${sent}</span> / <span class="fw-bold text-${pending > 0 ? 'danger' : 'success'}">${pending}</span>
+          </td>
+          <td><span class="badge bg-${badgeClass}">${escapeAttr(statusText)}</span></td>
+          <td>
+            ${canPlan ? `<button class="btn btn-xs btn-sm btn-outline-warning me-1 mb-1" onclick="openPdlPlanModal('${escapeAttr(p.id)}')" title="Plan Dispatch"><i class="fa-solid fa-calendar-check"></i></button>` : ''}
+            <button class="btn btn-xs btn-sm btn-outline-primary me-1 mb-1" onclick="editPreDispatchList('${escapeAttr(p.id)}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
+            ${canPlan ? `<button class="btn btn-xs btn-sm btn-outline-danger mb-1" onclick="deletePreDispatchList('${escapeAttr(p.id)}')" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function renderDashboardOverduePlans() {
+    const alertBox = document.getElementById('dash-overdue-plans-alert');
+    const countEl = document.getElementById('dash-overdue-plans-count');
+    const tbody = document.querySelector('#dash-overdue-plans-table tbody');
+    if (!alertBox || !tbody) return;
+    recomputeAllPreDispatchProgress();
+
+    const overdueLists = Object.values(db.preDispatchLists || {}).filter(isPdlOverdue);
+    if (overdueLists.length === 0) {
+      alertBox.classList.add('d-none');
+      return;
+    }
+
+    alertBox.classList.remove('d-none');
+    if (countEl) countEl.innerText = overdueLists.length;
+    tbody.innerHTML = '';
+
+    overdueLists.forEach(p => {
+      let pending = 0;
+      (p.items || []).forEach(it => {
+        pending += Math.max(0, (parseInt(it.plannedQty, 10) || 0) - (parseInt(it.dispatchedQty, 10) || 0));
+      });
+      tbody.innerHTML += `
+        <tr>
+          <td class="fw-bold">${escapeAttr(p.id)}</td>
+          <td>${escapeAttr(p.projectName)}</td>
+          <td>${escapeAttr(p.location)}</td>
+          <td>${escapeAttr(formatDate(p.plan.plannedDate))}</td>
+          <td><span class="badge bg-danger">${getDaysOverdue(p.plan.plannedDate)} day(s)</span></td>
+          <td class="fw-bold text-danger">${pending}</td>
+          <td>
+            <button type="button" class="btn btn-xs btn-sm btn-outline-primary" onclick="showSection('predispatch')">View / Plan</button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function populateDcPdlDropdown(selectedId = '') {
+    const sel = document.getElementById('dc-pdl-select');
+    if (!sel) return;
+    recomputeAllPreDispatchProgress();
+    sel.innerHTML = '<option value="">None (Standalone Delivery Challan)</option>';
+    Object.values(db.preDispatchLists || {}).forEach(p => {
+      if (p.status === 'COMPLETED' && p.id !== selectedId) return;
+      let pending = 0;
+      (p.items || []).forEach(it => {
+        pending += Math.max(0, (parseInt(it.plannedQty, 10) || 0) - (parseInt(it.dispatchedQty, 10) || 0));
+      });
+      sel.innerHTML += `<option value="${escapeAttr(p.id)}">${escapeAttr(p.id)} — ${escapeAttr(p.projectName)} (${escapeAttr(p.location)}) [Pending: ${pending}]</option>`;
+    });
+    if (selectedId) sel.value = selectedId;
+    onDcPdlSelectChange();
+  }
+
+  function onDcPdlSelectChange() {
+    const sel = document.getElementById('dc-pdl-select');
+    const panel = document.getElementById('dc-pdl-pending-panel');
+    const tbody = document.querySelector('#dc-pdl-pending-table tbody');
+    if (!sel || !panel || !tbody) return;
+
+    const id = sel.value;
+    if (!id || !db.preDispatchLists || !db.preDispatchLists[id]) {
+      panel.classList.add('d-none');
+      tbody.innerHTML = '';
+      return;
+    }
+
+    const p = db.preDispatchLists[id];
+    const projEl = document.getElementById('new-project-name');
+    const addrEl = document.getElementById('delivery-address-text');
+    if (projEl && !projEl.value.trim()) projEl.value = p.projectName || '';
+    if (addrEl && !addrEl.value.trim()) addrEl.value = p.location || '';
+
+    tbody.innerHTML = '';
+    (p.items || []).forEach(it => {
+      const planned = parseInt(it.plannedQty, 10) || 0;
+      const sent = parseInt(it.dispatchedQty, 10) || 0;
+      const pending = Math.max(0, planned - sent);
+      tbody.innerHTML += `
+        <tr class="${pending > 0 ? '' : 'table-success'}">
+          <td class="text-center"><input type="checkbox" class="form-check-input dc-pdl-chk" ${pending > 0 ? 'checked' : 'disabled'} data-line-id="${escapeAttr(it.lineId)}" data-code="${escapeAttr(it.code)}" data-desc="${escapeAttr(it.desc)}" data-unit="${escapeAttr(it.unit)}" /></td>
+          <td><code>${escapeAttr(it.code)}</code></td>
+          <td>${escapeAttr(it.desc)}</td>
+          <td class="text-center">${planned}</td>
+          <td class="text-center">${sent}</td>
+          <td class="text-center fw-bold text-${pending > 0 ? 'danger' : 'success'}">${pending}</td>
+          <td class="text-center">${escapeAttr(it.unit || 'Nos')}</td>
+          <td><input type="number" class="form-control form-control-sm dc-pdl-qty-input" value="${pending}" min="1" max="${pending}" ${pending > 0 ? '' : 'disabled'} /></td>
+        </tr>
+      `;
+    });
+    panel.classList.remove('d-none');
+  }
+
+  function pullSelectedPdlItemsToDc() {
+    const pdlId = document.getElementById('dc-pdl-select')?.value;
+    if (!pdlId) return;
+    const rows = document.querySelectorAll('#dc-pdl-pending-table tbody tr');
+    const tbody = document.querySelector('#items-table tbody');
+    let added = 0;
+
+    rows.forEach(tr => {
+      const chk = tr.querySelector('.dc-pdl-chk');
+      const qtyInp = tr.querySelector('.dc-pdl-qty-input');
+      if (!chk || !chk.checked || chk.disabled) return;
+      const qty = parseInt(qtyInp?.value, 10) || 1;
+      if (tbody.querySelectorAll('tr').length >= MAX_ENTRIES) return;
+      addDcItemRow({
+        itemCode: chk.dataset.code,
+        desc: chk.dataset.desc,
+        qty,
+        unit: chk.dataset.unit,
+        pdlId,
+        pdlLineId: chk.dataset.lineId
+      });
+      added++;
+    });
+
+    if (added > 0) {
+      alert(`Pulled ${added} item(s) from ${pdlId}. Save the Delivery Challan to auto-subtract from pending quantities.`);
+    } else {
+      alert('No pending items were selected.');
+    }
+  }
+
 </script>
 </body>
 </html>
