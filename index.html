@@ -269,6 +269,25 @@
         padding-left: var(--left-margin, 5mm) !important;
       }
     }
+
+    .low-stock-row { background-color: #fee2e2 !important; }
+    .mat-qr-card {
+      width: var(--sticker-w, 99mm);
+      height: var(--sticker-h, 45mm);
+      box-sizing: border-box;
+      padding: 3mm 4mm;
+      border: 1px dashed #999;
+      background: #fff;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .mat-qr-card .qr-container canvas { display: none !important; }
+    .mat-qr-card .qr-container img { display: block !important; width: 32mm !important; height: 32mm !important; object-fit: contain; }
   </style>
 </head>
 <body>
@@ -327,6 +346,8 @@
         <a class="nav-link role-sec role-superadmin role-admin role-dispatch role-manual_entry" href="#" onclick="showSection('dispatch')"><i class="fa-solid fa-boxes-packing me-2"></i>Dispatch Scan</a>
         <a class="nav-link role-sec role-superadmin role-admin role-receiver role-manual_entry" href="#" onclick="showSection('supervisor')"><i class="fa-solid fa-clipboard-check me-2"></i>Site Supervisor</a>
         <a class="nav-link role-sec role-superadmin role-admin" href="#" onclick="showSection('reports')"><i class="fa-solid fa-clock-rotate-left me-2"></i>Audit & Access Logs</a>
+                <a class="nav-link role-sec role-superadmin role-admin role-purchase role-store_operator role-production_manager role-quality_inspector" href="#" onclick="showSection('material-stock')"><i class="fa-solid fa-boxes-stacked me-2"></i>Material Stock (QR)</a>
+        <a class="nav-link role-sec role-superadmin role-admin role-purchase role-laser_operator role-ducting_operator role-production_manager role-quality_inspector" href="#" onclick="showSection('sheet-stock')"><i class="fa-solid fa-layer-group me-2"></i>Sheet Stock Record</a>
         <a class="nav-link role-sec role-info" href="#" onclick="showSection('info')"><i class="fa-solid fa-circle-info me-2"></i>User & Role Info</a>
       </nav>
       <button class="btn btn-outline-light btn-sm w-100 mt-4" onclick="logout()"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</button>
@@ -405,6 +426,12 @@
                 <option value="coordinator">Project Coordinator</option>
                 <option value="receiver">Receiver</option>
                 <option value="manual_entry">Manual Entry (Dispatch / Receiver)</option>
+                <option value="purchase">Purchase Dept (Stock IN)</option>
+                <option value="store_operator">Store Operator (Material QR IN/OUT)</option>
+                <option value="laser_operator">Laser Cutting Operator (Sheet OUT)</option>
+                <option value="ducting_operator">Ducting Forming Operator (Sheet OUT)</option>
+                <option value="quality_inspector">Quality / QC Inspector</option>
+                <option value="production_manager">Production Manager</option>
               </select>
             </div>
             <div class="col-md-3">
@@ -1466,6 +1493,372 @@
         </div>
       </div>
 
+      
+      <!-- 9. MATERIAL STOCK MANAGEMENT (QR-BASED IN / OUT) -->
+      <div id="section-material-stock" class="content-section d-none">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
+          <div>
+            <h3 class="m-0"><i class="fa-solid fa-boxes-stacked me-2 text-primary"></i>Material Stock (QR IN / OUT)</h3>
+            <small class="text-muted">Hardware, Consumables, Pipeline Material, Belts, Pulleys, Chains, Fasteners — with Rack Location, MOC, Type & QR tracking.</small>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-outline-success" onclick="exportMaterialStockExcel()"><i class="fa-solid fa-file-excel me-1"></i>Export Stock Excel</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="printMaterialQrSheet()"><i class="fa-solid fa-qrcode me-1"></i>Print Material QR Labels</button>
+          </div>
+        </div>
+
+        <!-- KPI Summary -->
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-md-3">
+            <div class="card p-3 bg-primary text-white">
+              <div class="small">Total Material SKUs</div>
+              <h3 class="m-0" id="mat-kpi-total">0</h3>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card p-3 bg-success text-white">
+              <div class="small">Total Units On Hand</div>
+              <h3 class="m-0" id="mat-kpi-qty">0</h3>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card p-3 bg-danger text-white">
+              <div class="small">Low-Stock Alerts</div>
+              <h3 class="m-0" id="mat-kpi-low">0</h3>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card p-3 bg-info text-dark">
+              <div class="small">Today's IN / OUT Txns</div>
+              <h3 class="m-0" id="mat-kpi-txns">0</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR Scan IN / OUT Box -->
+        <div class="card p-3 mb-3 border-success">
+          <h5 class="text-success mb-2"><i class="fa-solid fa-qrcode me-2"></i>Quick QR Scan — Material IN / OUT</h5>
+          <div id="mat-scan-feedback" class="alert d-none mb-2 py-2 small"></div>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Material QR Code / ID</label>
+              <div class="input-group input-group-sm">
+                <input type="text" id="mat-scan-code" class="form-control" placeholder="Scan or type MAT-0001" onkeydown="if(event.key==='Enter'){lookupMaterialForScan();}" />
+                <button class="btn btn-outline-primary" type="button" onclick="lookupMaterialForScan()">Find</button>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Movement Type</label>
+              <select id="mat-txn-type" class="form-select form-select-sm fw-bold">
+                <option value="IN">IN (Add Stock)</option>
+                <option value="OUT">OUT (Issue Stock)</option>
+              </select>
+            </div>
+            <div class="col-md-1">
+              <label class="form-label small fw-bold mb-1">Qty</label>
+              <input type="number" id="mat-txn-qty" class="form-control form-control-sm" value="1" min="0.01" step="any" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Project / Dept / Machine</label>
+              <input type="text" id="mat-txn-ref" class="form-control form-control-sm" placeholder="e.g. PO-12 / Line-1" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Remark / Person</label>
+              <input type="text" id="mat-txn-note" class="form-control form-control-sm" placeholder="Issued to / supplier" />
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-success btn-sm w-100 fw-bold" onclick="submitMaterialTxn()"><i class="fa-solid fa-check me-1"></i>Record IN/OUT</button>
+            </div>
+          </div>
+          <div class="mt-2 d-flex flex-wrap gap-2 align-items-center">
+            <button class="btn btn-sm btn-outline-success" onclick="startMaterialScanner()"><i class="fa-solid fa-camera me-1"></i>Start Camera Scan</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="stopMaterialScanner()"><i class="fa-solid fa-stop me-1"></i>Stop Camera</button>
+            <span class="small text-muted" id="mat-scan-preview"></span>
+          </div>
+          <div id="reader-material" class="mt-2" style="max-width: 340px;"></div>
+        </div>
+
+        <!-- Add / Edit Material Master Form -->
+        <div class="card p-3 mb-3 border-primary" id="mat-master-card">
+          <h5 class="text-primary mb-2" id="mat-form-title"><i class="fa-solid fa-plus-circle me-2"></i>Add / Update Material Master</h5>
+          <div class="row g-2">
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Material ID (QR)</label>
+              <input type="text" id="mat-id" class="form-control form-control-sm bg-light fw-bold text-primary" readonly />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Category *</label>
+              <select id="mat-category" class="form-select form-select-sm">
+                <option value="Hardware">Hardware</option>
+                <option value="Consumable">Consumable</option>
+                <option value="Pipeline Material">Pipeline Material</option>
+                <option value="Belt">Belt</option>
+                <option value="Pulley">Pulley</option>
+                <option value="Chain">Chain</option>
+                <option value="Fasteners">Fasteners</option>
+                <option value="Bearing">Bearing</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Item Name / Description *</label>
+              <input type="text" id="mat-name" class="form-control form-control-sm" placeholder="e.g. V-Belt B-68 / Hex Bolt M12" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">MOC *</label>
+              <input type="text" id="mat-moc" class="form-control form-control-sm" list="mat-moc-list" placeholder="e.g. SS 304, MS, Rubber" />
+              <datalist id="mat-moc-list">
+                <option value="MS"></option><option value="SS 304"></option><option value="SS 316"></option>
+                <option value="GI"></option><option value="Aluminium"></option><option value="Rubber"></option>
+                <option value="Brass"></option><option value="Cast Iron"></option><option value="PU"></option>
+              </datalist>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Material Type / Spec</label>
+              <input type="text" id="mat-type" class="form-control form-control-sm" placeholder="e.g. V-Belt, Flange DN50, Welding Rod" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Size / Rating</label>
+              <input type="text" id="mat-size" class="form-control form-control-sm" placeholder="e.g. M12x50 / B-68" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Rack Location *</label>
+              <input type="text" id="mat-rack" class="form-control form-control-sm" placeholder="e.g. RACK-A2-BIN3" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Unit *</label>
+              <select id="mat-unit" class="form-select form-select-sm">
+                <option value="Nos">Nos</option><option value="Kg">Kg</option><option value="Mtr">Mtr</option>
+                <option value="Set">Set</option><option value="Box">Box</option><option value="Pkt">Pkt</option><option value="Ltr">Ltr</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Opening / Current Qty</label>
+              <input type="number" id="mat-qty" class="form-control form-control-sm" value="0" min="0" step="any" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Min Reorder Qty</label>
+              <input type="number" id="mat-min-qty" class="form-control form-control-sm" value="5" min="0" step="any" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-1">
+              <button class="btn btn-primary btn-sm flex-grow-1 fw-bold" onclick="saveMaterialItem()"><i class="fa-solid fa-floppy-disk me-1"></i>Save</button>
+              <button class="btn btn-outline-secondary btn-sm" onclick="resetMaterialForm()">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Material Stock Table -->
+        <div class="card p-3 mb-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h5 class="m-0">Current Material Stock</h5>
+            <div class="d-flex flex-wrap gap-2">
+              <input type="text" id="mat-search" class="form-control form-control-sm" style="width: 210px;" placeholder="Search name, MOC, rack..." oninput="renderMaterialStock()" />
+              <select id="mat-filter-cat" class="form-select form-select-sm" style="width: 150px;" onchange="renderMaterialStock()">
+                <option value="">All Categories</option>
+                <option value="Hardware">Hardware</option><option value="Consumable">Consumable</option>
+                <option value="Pipeline Material">Pipeline Material</option><option value="Belt">Belt</option>
+                <option value="Pulley">Pulley</option><option value="Chain">Chain</option>
+                <option value="Fasteners">Fasteners</option><option value="Bearing">Bearing</option>
+                <option value="Electrical">Electrical</option><option value="Other">Other</option>
+              </select>
+              <div class="form-check form-switch m-0 align-self-center">
+                <input class="form-check-input" type="checkbox" id="mat-filter-low" onchange="renderMaterialStock()" />
+                <label class="form-check-label small fw-semibold" for="mat-filter-low">Low Stock Only</label>
+              </div>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-bordered table-sm table-hover align-middle" id="mat-stock-table">
+              <thead class="table-light">
+                <tr>
+                  <th>QR ID</th>
+                  <th>Category</th>
+                  <th>Item Name</th>
+                  <th>MOC</th>
+                  <th>Type / Size</th>
+                  <th>Rack Location</th>
+                  <th>Qty</th>
+                  <th>Min</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Recent Material Transactions -->
+        <div class="card p-3">
+          <h6 class="fw-bold mb-2"><i class="fa-solid fa-clock-rotate-left me-2"></i>Recent Material IN / OUT History (Last 50)</h6>
+          <div class="table-responsive">
+            <table class="table table-striped table-sm align-middle" id="mat-txn-table">
+              <thead class="table-dark">
+                <tr>
+                  <th>Timestamp</th><th>QR ID</th><th>Item</th><th>Type</th><th>Qty</th><th>Balance</th><th>Rack</th><th>Ref / Dept</th><th>Actor</th><th>Note</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Hidden Print Area for Material QR Labels -->
+        <div id="mat-qr-print-area" class="d-none mt-4"></div>
+      </div>
+
+      <!-- 10. SHEET STOCK RECORD (MANUAL ENTRY — NO BARCODE) -->
+      <div id="section-sheet-stock" class="content-section d-none">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
+          <div>
+            <h3 class="m-0"><i class="fa-solid fa-layer-group me-2 text-primary"></i>Sheet Stock Record (Manual Entry)</h3>
+            <small class="text-muted">Purchase Dept adds sheet stock. Laser Cutting & Ducting Forming Operators record utilisation with no barcode required.</small>
+          </div>
+          <button class="btn btn-sm btn-outline-success" onclick="exportSheetStockExcel()"><i class="fa-solid fa-file-excel me-1"></i>Export Sheet Ledger Excel</button>
+        </div>
+
+        <!-- Sheet KPIs -->
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-md-3">
+            <div class="card p-3 bg-primary text-white">
+              <div class="small">Available Sheets (Total)</div>
+              <h3 class="m-0" id="sht-kpi-total">0</h3>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card p-3 bg-warning text-dark">
+              <div class="small">Today's Laser Cutting Used</div>
+              <h3 class="m-0" id="sht-kpi-laser">0</h3>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card p-3 bg-info text-dark">
+              <div class="small">Today's Ducting Forming Used</div>
+              <h3 class="m-0" id="sht-kpi-ducting">0</h3>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card p-3 bg-danger text-white">
+              <div class="small">Low-Stock Sizes</div>
+              <h3 class="m-0" id="sht-kpi-low">0</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manage Dropdown Options (Standard Size / MOC / Thickness) -->
+        <div class="card p-3 mb-3 border-secondary" id="sht-catalog-card">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="m-0 fw-bold text-secondary"><i class="fa-solid fa-list-check me-2"></i>Add Standard Sheet Dropdown Options (Admin / Purchase)</h6>
+          </div>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Add Standard Size</label>
+              <div class="input-group input-group-sm">
+                <input type="text" id="sht-add-size" class="form-control" placeholder="e.g. 1250 x 2500 mm" />
+                <button class="btn btn-outline-primary" onclick="addSheetCatalogOption('standardSizes', 'sht-add-size')">Add</button>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Add MOC</label>
+              <div class="input-group input-group-sm">
+                <input type="text" id="sht-add-moc" class="form-control" placeholder="e.g. SS 304, GI, MS" />
+                <button class="btn btn-outline-primary" onclick="addSheetCatalogOption('mocs', 'sht-add-moc')">Add</button>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Add Thickness</label>
+              <div class="input-group input-group-sm">
+                <input type="text" id="sht-add-thick" class="form-control" placeholder="e.g. 1.5 mm" />
+                <button class="btn btn-outline-primary" onclick="addSheetCatalogOption('thicknesses', 'sht-add-thick')">Add</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Record Sheet IN / Laser OUT / Ducting OUT -->
+        <div class="card p-3 mb-3 border-primary">
+          <h5 class="text-primary mb-2"><i class="fa-solid fa-pen-to-square me-2"></i>Record Sheet Entry (Purchase IN / Laser OUT / Ducting OUT)</h5>
+          <div class="row g-2">
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Entry Type *</label>
+              <select id="sht-entry-type" class="form-select form-select-sm fw-bold">
+                <option value="IN_PURCHASE">IN — Purchase Stock</option>
+                <option value="OUT_LASER">OUT — Laser Cutting</option>
+                <option value="OUT_DUCTING">OUT — Ducting Forming</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">MOC *</label>
+              <select id="sht-moc" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Thickness *</label>
+              <select id="sht-thickness" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Standard Size *</label>
+              <select id="sht-size" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-md-1">
+              <label class="form-label small fw-bold mb-1">Sheets *</label>
+              <input type="number" id="sht-qty" class="form-control form-control-sm" value="1" min="1" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Rack / Bay</label>
+              <input type="text" id="sht-rack" class="form-control form-control-sm" placeholder="e.g. BAY-01" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Project / Job / PO / Supplier *</label>
+              <input type="text" id="sht-ref" class="form-control form-control-sm" placeholder="PO# or Project Name" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Machine / Operator Note / Offcut</label>
+              <input type="text" id="sht-note" class="form-control form-control-sm" placeholder="e.g. Half sheet remnant kept" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Date</label>
+              <input type="date" id="sht-date" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+              <button class="btn btn-success btn-sm w-100 fw-bold" onclick="submitSheetTxn()"><i class="fa-solid fa-check me-1"></i>Save Entry</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Sheet Balance Table -->
+        <div class="card p-3 mb-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h5 class="m-0">Live Sheet Balance</h5>
+            <input type="text" id="sht-search" class="form-control form-control-sm" style="width: 240px;" placeholder="Filter MOC, thickness, size..." oninput="renderSheetStock()" />
+          </div>
+          <div class="table-responsive">
+            <table class="table table-bordered table-sm table-hover align-middle" id="sht-balance-table">
+              <thead class="table-light">
+                <tr>
+                  <th>MOC</th><th>Thickness</th><th>Standard Size</th><th>Rack / Bay</th><th>Total IN</th><th>Laser OUT</th><th>Ducting OUT</th><th>Available Sheets</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sheet Ledger History -->
+        <div class="card p-3">
+          <h6 class="fw-bold mb-2"><i class="fa-solid fa-clock-rotate-left me-2"></i>Sheet Utilisation & Purchase History (Last 100)</h6>
+          <div class="table-responsive">
+            <table class="table table-striped table-sm align-middle" id="sht-txn-table">
+              <thead class="table-dark">
+                <tr>
+                  <th>Date</th><th>Type</th><th>MOC</th><th>Thickness</th><th>Size</th><th>Qty</th><th>Balance</th><th>Ref / Project / PO</th><th>Actor</th><th>Note / Offcut</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <!-- 8. USER & ROLE INFO DIRECTORY (ACCESSIBLE TO ALL ROLES) -->
       <div id="section-info" class="content-section d-none">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-4">
@@ -1672,6 +2065,12 @@
             <option value="dispatch">Dispatch</option>
             <option value="receiver">Receiver</option>
             <option value="manual_entry">Manual Entry (Dispatch / Receiver)</option>
+                <option value="purchase">Purchase Dept (Stock IN)</option>
+                <option value="store_operator">Store Operator (Material QR IN/OUT)</option>
+                <option value="laser_operator">Laser Cutting Operator (Sheet OUT)</option>
+                <option value="ducting_operator">Ducting Forming Operator (Sheet OUT)</option>
+                <option value="quality_inspector">Quality / QC Inspector</option>
+                <option value="production_manager">Production Manager</option>
           </select>
         </div>
         <div class="mb-3">
@@ -1717,6 +2116,11 @@
     deletedPreDispatchIds: {},
     mistakeCounts: {},
     mistakeLogs: [],
+    materialStock: {},
+    materialTxns: [],
+    sheetStock: {},
+    sheetTxns: [],
+    sheetCatalog: { standardSizes: ['1250 x 2500 mm', '1220 x 2440 mm', '1500 x 3000 mm', 'Coil (1250 mm)'], mocs: ['MS', 'GI', 'SS 304', 'SS 316', 'Aluminium', 'HR', 'CR'], thicknesses: ['0.5 mm', '0.6 mm', '0.8 mm', '1.0 mm', '1.2 mm', '1.5 mm', '2.0 mm', '3.0 mm', '4.0 mm', '5.0 mm', '6.0 mm', '8.0 mm', '10.0 mm', '12.0 mm'] },
     deletedMistakeIds: {},
     wipeMeta: { wipedAt: null, wipedBy: null },
     roleContacts: JSON.parse(JSON.stringify(DEFAULT_ROLE_CONTACTS))
@@ -2220,6 +2624,14 @@
       showSection('supervisor');
     } else if (currentUserRole === 'manual_entry') {
       showSection('dispatch');
+    } else if (currentUserRole === 'purchase') {
+      showSection('sheet-stock');
+    } else if (currentUserRole === 'store_operator') {
+      showSection('material-stock');
+    } else if (currentUserRole === 'laser_operator' || currentUserRole === 'ducting_operator') {
+      showSection('sheet-stock');
+    } else if (currentUserRole === 'production_manager' || currentUserRole === 'quality_inspector') {
+      showSection('sheet-stock');
     } else if (currentUserRole) {
       showSection('info');
     }
@@ -2295,6 +2707,17 @@
     }
     if (!Array.isArray(target.mistakeLogs)) {
       target.mistakeLogs = target.mistakeLogs ? Object.values(target.mistakeLogs) : [];
+    }
+    if (!target.materialStock || typeof target.materialStock !== 'object' || Array.isArray(target.materialStock)) target.materialStock = {};
+    if (!Array.isArray(target.materialTxns)) target.materialTxns = target.materialTxns ? Object.values(target.materialTxns) : [];
+    if (!target.sheetStock || typeof target.sheetStock !== 'object' || Array.isArray(target.sheetStock)) target.sheetStock = {};
+    if (!Array.isArray(target.sheetTxns)) target.sheetTxns = target.sheetTxns ? Object.values(target.sheetTxns) : [];
+    if (!target.sheetCatalog || typeof target.sheetCatalog !== 'object') {
+      target.sheetCatalog = {
+        standardSizes: ['1250 x 2500 mm', '1220 x 2440 mm', '1500 x 3000 mm', 'Coil (1250 mm)'],
+        mocs: ['MS', 'GI', 'SS 304', 'SS 316', 'Aluminium', 'HR', 'CR'],
+        thicknesses: ['0.5 mm', '0.6 mm', '0.8 mm', '1.0 mm', '1.2 mm', '1.5 mm', '2.0 mm', '3.0 mm', '4.0 mm', '5.0 mm', '6.0 mm', '8.0 mm', '10.0 mm', '12.0 mm']
+      };
     }
     if (!target.deletedMistakeIds || typeof target.deletedMistakeIds !== 'object' || Array.isArray(target.deletedMistakeIds)) {
       target.deletedMistakeIds = {};
@@ -2442,7 +2865,21 @@
       mistakeCounts: latestWipeMs > 0 ? {} : Object.assign({}, remote.mistakeCounts, local.mistakeCounts),
       roleContacts: Object.assign({}, remote.roleContacts, local.roleContacts),
       users: [],
+      materialStock: Object.assign({}, remote.materialStock || {}, local.materialStock || {}),
+      materialTxns: Array.from(new Map([...(remote.materialTxns || []), ...(local.materialTxns || [])].filter(Boolean).map(t => [t.id || (t.timestamp + '_' + t.matId + '_' + t.type), t])).values()).sort((a,b) => new Date(b.timestamp||0) - new Date(a.timestamp||0)),
+      sheetStock: Object.assign({}, remote.sheetStock || {}, local.sheetStock || {}),
+      sheetTxns: Array.from(new Map([...(remote.sheetTxns || []), ...(local.sheetTxns || [])].filter(Boolean).map(t => [t.id || (t.timestamp + '_' + t.sheetKey + '_' + t.type), t])).values()).sort((a,b) => new Date(b.timestamp||0) - new Date(a.timestamp||0)),
+      sheetCatalog: {
+        standardSizes: Array.from(new Set([...((remote.sheetCatalog && remote.sheetCatalog.standardSizes) || []), ...((local.sheetCatalog && local.sheetCatalog.standardSizes) || []), '1250 x 2500 mm', '1220 x 2440 mm', '1500 x 3000 mm'])),
+        mocs: Array.from(new Set([...((remote.sheetCatalog && remote.sheetCatalog.mocs) || []), ...((local.sheetCatalog && local.sheetCatalog.mocs) || []), 'MS', 'GI', 'SS 304', 'SS 316', 'Aluminium'])),
+        thicknesses: Array.from(new Set([...((remote.sheetCatalog && remote.sheetCatalog.thicknesses) || []), ...((local.sheetCatalog && local.sheetCatalog.thicknesses) || []), '0.8 mm', '1.0 mm', '1.2 mm', '1.5 mm', '2.0 mm', '3.0 mm']))
+      },
       mistakeLogs: [],
+    materialStock: {},
+    materialTxns: [],
+    sheetStock: {},
+    sheetTxns: [],
+    sheetCatalog: { standardSizes: ['1250 x 2500 mm', '1220 x 2440 mm', '1500 x 3000 mm', 'Coil (1250 mm)'], mocs: ['MS', 'GI', 'SS 304', 'SS 316', 'Aluminium', 'HR', 'CR'], thicknesses: ['0.5 mm', '0.6 mm', '0.8 mm', '1.0 mm', '1.2 mm', '1.5 mm', '2.0 mm', '3.0 mm', '4.0 mm', '5.0 mm', '6.0 mm', '8.0 mm', '10.0 mm', '12.0 mm'] },
       audit: []
     };
 
@@ -2547,6 +2984,11 @@
       deletedPreDispatchIds: {},
       mistakeCounts: {},
       mistakeLogs: [],
+    materialStock: {},
+    materialTxns: [],
+    sheetStock: {},
+    sheetTxns: [],
+    sheetCatalog: { standardSizes: ['1250 x 2500 mm', '1220 x 2440 mm', '1500 x 3000 mm', 'Coil (1250 mm)'], mocs: ['MS', 'GI', 'SS 304', 'SS 316', 'Aluminium', 'HR', 'CR'], thicknesses: ['0.5 mm', '0.6 mm', '0.8 mm', '1.0 mm', '1.2 mm', '1.5 mm', '2.0 mm', '3.0 mm', '4.0 mm', '5.0 mm', '6.0 mm', '8.0 mm', '10.0 mm', '12.0 mm'] },
       deletedMistakeIds: {},
       wipeMeta: { wipedAt: wipedAtIso, wipedBy },
       roleContacts: preservedContacts
@@ -3072,7 +3514,7 @@
       alert("User name cannot be empty.");
       return;
     }
-    if (!['admin', 'coordinator', 'dispatch', 'receiver', 'manual_entry'].includes(normalizedRole)) {
+    if (!['admin', 'coordinator', 'dispatch', 'receiver', 'manual_entry', 'purchase', 'store_operator', 'laser_operator', 'ducting_operator', 'quality_inspector', 'production_manager'].includes(normalizedRole)) {
       alert("Role must be one of: admin, coordinator, dispatch, receiver, manual_entry.");
       return;
     }
@@ -3813,6 +4255,8 @@
     if (id === 'dispatch') populateDispatchDCSelect();
     if (id === 'supervisor') populateSupervisorDCSelect();
     if (id === 'reports') { auditCurrentPage = 1; populateAuditFilters(); }
+    if (id === 'material-stock') { initMaterialStockSection(); }
+    if (id === 'sheet-stock') { initSheetStockSection(); }
     if (id === 'info') { renderInfoDirectory(); }
   }
 
@@ -6278,6 +6722,465 @@
     reindexRows();
     updateEntryCountBadge();
     alert(`Replaced existing rows and pulled ${added} item(s) from ${pdlId} starting from Row 1.`);
+  }
+
+
+  // =========================================================================
+  // MATERIAL STOCK (QR-BASED IN / OUT) & SHEET STOCK (MANUAL ENTRY) MODULES
+  // =========================================================================
+  let matQrScanner = null;
+  let editingMatId = null;
+
+  function generateNextMaterialId() {
+    let maxNum = 0;
+    Object.keys(db.materialStock || {}).forEach(k => {
+      const m = String(k).match(/^MAT-(\d+)$/i);
+      if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+    });
+    return `MAT-${String(maxNum + 1).padStart(4, '0')}`;
+  }
+
+  function initMaterialStockSection() {
+    if (!editingMatId) resetMaterialForm();
+    renderMaterialStock();
+  }
+
+  function resetMaterialForm() {
+    editingMatId = null;
+    const titleEl = document.getElementById('mat-form-title');
+    if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-plus-circle me-2"></i>Add / Update Material Master';
+    if (document.getElementById('mat-id')) document.getElementById('mat-id').value = generateNextMaterialId();
+    if (document.getElementById('mat-name')) document.getElementById('mat-name').value = '';
+    if (document.getElementById('mat-moc')) document.getElementById('mat-moc').value = '';
+    if (document.getElementById('mat-type')) document.getElementById('mat-type').value = '';
+    if (document.getElementById('mat-size')) document.getElementById('mat-size').value = '';
+    if (document.getElementById('mat-rack')) document.getElementById('mat-rack').value = '';
+    if (document.getElementById('mat-qty')) document.getElementById('mat-qty').value = '0';
+    if (document.getElementById('mat-min-qty')) document.getElementById('mat-min-qty').value = '5';
+  }
+
+  function saveMaterialItem() {
+    const matId = document.getElementById('mat-id').value.trim() || generateNextMaterialId();
+    const category = document.getElementById('mat-category').value;
+    const itemName = document.getElementById('mat-name').value.trim();
+    const moc = document.getElementById('mat-moc').value.trim();
+    const materialType = document.getElementById('mat-type').value.trim();
+    const specSize = document.getElementById('mat-size').value.trim();
+    const rackLocation = document.getElementById('mat-rack').value.trim();
+    const unit = document.getElementById('mat-unit').value;
+    const currentQty = parseFloat(document.getElementById('mat-qty').value) || 0;
+    const minReorderQty = parseFloat(document.getElementById('mat-min-qty').value) || 0;
+
+    if (!itemName || !moc || !rackLocation) {
+      alert('Item Name, MOC, and Rack Location are required.');
+      return;
+    }
+    if (!db.materialStock) db.materialStock = {};
+    db.materialStock[matId] = {
+      matId, category, itemName, moc, materialType, specSize, rackLocation, unit,
+      currentQty, minReorderQty, updatedAt: new Date().toISOString()
+    };
+    logAudit('SYSTEM', matId, editingMatId ? 'MATERIAL UPDATED' : 'MATERIAL CREATED', currentUserName || 'Store', `${itemName} | MOC: ${moc} | Rack: ${rackLocation} | Qty: ${currentQty} ${unit}`, '-', '-');
+    saveData();
+    resetMaterialForm();
+    renderMaterialStock();
+    alert(`Material ${matId} saved!`);
+  }
+
+  function editMaterialItem(matId) {
+    const m = (db.materialStock || {})[matId];
+    if (!m) return;
+    editingMatId = matId;
+    document.getElementById('mat-form-title').innerHTML = `<i class="fa-solid fa-pen me-2"></i>Edit Material (${escapeAttr(matId)})`;
+    document.getElementById('mat-id').value = m.matId;
+    document.getElementById('mat-category').value = m.category || 'Hardware';
+    document.getElementById('mat-name').value = m.itemName || '';
+    document.getElementById('mat-moc').value = m.moc || '';
+    document.getElementById('mat-type').value = m.materialType || '';
+    document.getElementById('mat-size').value = m.specSize || '';
+    document.getElementById('mat-rack').value = m.rackLocation || '';
+    document.getElementById('mat-unit').value = m.unit || 'Nos';
+    document.getElementById('mat-qty').value = m.currentQty ?? 0;
+    document.getElementById('mat-min-qty').value = m.minReorderQty ?? 0;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteMaterialItem(matId) {
+    if (currentUserRole !== 'superadmin' && currentUserRole !== 'admin') {
+      alert('Only Admin or Super Admin can delete material items.');
+      return;
+    }
+    if (!confirm(`Delete material ${matId}?`)) return;
+    delete db.materialStock[matId];
+    logAudit('SYSTEM', matId, 'MATERIAL DELETED', currentUserName || 'Admin', `Deleted ${matId}`, '-', '-');
+    saveData();
+    renderMaterialStock();
+  }
+
+  function lookupMaterialForScan() {
+    const code = (document.getElementById('mat-scan-code').value || '').trim().toUpperCase();
+    const preview = document.getElementById('mat-scan-preview');
+    const fb = document.getElementById('mat-scan-feedback');
+    const m = (db.materialStock || {})[code];
+    if (!m) {
+      preview.innerText = '';
+      fb.className = 'alert alert-danger py-2 small';
+      fb.innerHTML = `Material QR <code>${escapeAttr(code)}</code> not found.`;
+      fb.classList.remove('d-none');
+      return;
+    }
+    fb.className = 'alert alert-success py-2 small';
+    fb.innerHTML = `Found: <strong>${escapeAttr(m.itemName)}</strong> | MOC: ${escapeAttr(m.moc)} | Rack: <strong>${escapeAttr(m.rackLocation)}</strong> | Current Stock: <strong>${m.currentQty} ${escapeAttr(m.unit)}</strong>`;
+    fb.classList.remove('d-none');
+    preview.innerText = `${m.itemName} (${m.currentQty} ${m.unit})`;
+  }
+
+  function submitMaterialTxn() {
+    const code = (document.getElementById('mat-scan-code').value || '').trim().toUpperCase();
+    const type = document.getElementById('mat-txn-type').value;
+    const qty = parseFloat(document.getElementById('mat-txn-qty').value) || 0;
+    const ref = (document.getElementById('mat-txn-ref').value || '').trim();
+    const note = (document.getElementById('mat-txn-note').value || '').trim();
+    const m = (db.materialStock || {})[code];
+
+    if (!m) { alert('Please scan or enter a valid Material QR ID.'); return; }
+    if (qty <= 0) { alert('Enter a valid quantity > 0.'); return; }
+    if (type === 'OUT' && qty > m.currentQty) {
+      if (!confirm(`Warning: Current stock is ${m.currentQty} ${m.unit}. Issue ${qty} anyway?`)) return;
+    }
+
+    const prevQty = parseFloat(m.currentQty) || 0;
+    const newQty = type === 'IN' ? +(prevQty + qty).toFixed(3) : Math.max(0, +(prevQty - qty).toFixed(3));
+    m.currentQty = newQty;
+    m.updatedAt = new Date().toISOString();
+
+    if (!Array.isArray(db.materialTxns)) db.materialTxns = [];
+    db.materialTxns.unshift({
+      id: 'MTX_' + Date.now(),
+      timestamp: new Date().toISOString(),
+      matId: code,
+      itemName: m.itemName,
+      type, qty, prevQty, newQty,
+      unit: m.unit,
+      rackLocation: m.rackLocation,
+      ref: ref || '-',
+      note: note || '-',
+      actor: currentUserName || currentUserRole || 'Store'
+    });
+
+    logAudit('SYSTEM', code, `MATERIAL ${type}`, currentUserName || 'Store', `${type} ${qty} ${m.unit} | ${prevQty} -> ${newQty} | Ref: ${ref || '-'}`, '-', '-');
+    saveData();
+    document.getElementById('mat-txn-qty').value = '1';
+    document.getElementById('mat-txn-ref').value = '';
+    document.getElementById('mat-txn-note').value = '';
+    lookupMaterialForScan();
+    renderMaterialStock();
+  }
+
+  function startMaterialScanner() {
+    if (!matQrScanner) matQrScanner = new Html5Qrcode('reader-material');
+    matQrScanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 220, height: 220 } },
+      (decoded) => {
+        document.getElementById('mat-scan-code').value = decoded.trim().toUpperCase();
+        lookupMaterialForScan();
+        playScanAlert('success');
+      }
+    ).catch(err => alert('Camera error: ' + err));
+  }
+
+  function stopMaterialScanner() {
+    if (matQrScanner) {
+      matQrScanner.stop().then(() => matQrScanner.clear()).catch(() => {});
+    }
+  }
+
+  function renderMaterialStock() {
+    const tbody = document.querySelector('#mat-stock-table tbody');
+    const txnBody = document.querySelector('#mat-txn-table tbody');
+    if (!tbody) return;
+
+    const search = (document.getElementById('mat-search')?.value || '').trim().toLowerCase();
+    const cat = document.getElementById('mat-filter-cat')?.value || '';
+    const lowOnly = !!(document.getElementById('mat-filter-low')?.checked);
+
+    const all = Object.values(db.materialStock || {});
+    let totalUnits = 0, lowCount = 0;
+    all.forEach(m => {
+      totalUnits += parseFloat(m.currentQty) || 0;
+      if ((parseFloat(m.currentQty) || 0) <= (parseFloat(m.minReorderQty) || 0)) lowCount++;
+    });
+    const todayIso = getLocalDateIso(new Date());
+    const todayTxns = (db.materialTxns || []).filter(t => (t.timestamp || '').startsWith(todayIso)).length;
+
+    if (document.getElementById('mat-kpi-total')) document.getElementById('mat-kpi-total').innerText = all.length;
+    if (document.getElementById('mat-kpi-qty')) document.getElementById('mat-kpi-qty').innerText = totalUnits.toFixed(0);
+    if (document.getElementById('mat-kpi-low')) document.getElementById('mat-kpi-low').innerText = lowCount;
+    if (document.getElementById('mat-kpi-txns')) document.getElementById('mat-kpi-txns').innerText = todayTxns;
+
+    const filtered = all.filter(m => {
+      const isLow = (parseFloat(m.currentQty) || 0) <= (parseFloat(m.minReorderQty) || 0);
+      if (lowOnly && !isLow) return false;
+      if (cat && m.category !== cat) return false;
+      if (!search) return true;
+      return `${m.matId} ${m.itemName} ${m.moc} ${m.materialType} ${m.specSize} ${m.rackLocation} ${m.category}`.toLowerCase().includes(search);
+    });
+
+    tbody.innerHTML = filtered.length ? '' : '<tr><td colspan="9" class="text-center text-muted">No material stock items found.</td></tr>';
+    filtered.forEach(m => {
+      const isLow = (parseFloat(m.currentQty) || 0) <= (parseFloat(m.minReorderQty) || 0);
+      tbody.innerHTML += `
+        <tr class="${isLow ? 'low-stock-row' : ''}">
+          <td><code>${escapeAttr(m.matId)}</code></td>
+          <td><span class="badge bg-secondary">${escapeAttr(m.category)}</span></td>
+          <td class="fw-semibold">${escapeAttr(m.itemName)}</td>
+          <td>${escapeAttr(m.moc)}</td>
+          <td>${escapeAttr(m.materialType || '-')} ${escapeAttr(m.specSize || '')}</td>
+          <td><span class="badge bg-light text-dark border">${escapeAttr(m.rackLocation)}</span></td>
+          <td class="fw-bold text-${isLow ? 'danger' : 'success'}">${m.currentQty} ${escapeAttr(m.unit)}</td>
+          <td>${m.minReorderQty}</td>
+          <td>
+            <button class="btn btn-xs btn-sm btn-outline-success me-1" onclick="document.getElementById('mat-scan-code').value='${escapeAttr(m.matId)}'; lookupMaterialForScan();" title="Select for IN/OUT"><i class="fa-solid fa-right-left"></i></button>
+            <button class="btn btn-xs btn-sm btn-outline-primary me-1" onclick="editMaterialItem('${escapeAttr(m.matId)}')"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-xs btn-sm btn-outline-danger" onclick="deleteMaterialItem('${escapeAttr(m.matId)}')"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>`;
+    });
+
+    if (txnBody) {
+      const txns = (db.materialTxns || []).slice(0, 50);
+      txnBody.innerHTML = txns.length ? '' : '<tr><td colspan="10" class="text-center text-muted">No transactions recorded yet.</td></tr>';
+      txns.forEach(t => {
+        txnBody.innerHTML += `
+          <tr>
+            <td>${escapeAttr(formatDateTime(t.timestamp))}</td>
+            <td><code>${escapeAttr(t.matId)}</code></td>
+            <td>${escapeAttr(t.itemName || '-')}</td>
+            <td><span class="badge bg-${t.type === 'IN' ? 'success' : 'warning text-dark'}">${escapeAttr(t.type)}</span></td>
+            <td class="fw-bold">${t.qty} ${escapeAttr(t.unit || '')}</td>
+            <td>${t.newQty}</td>
+            <td>${escapeAttr(t.rackLocation || '-')}</td>
+            <td>${escapeAttr(t.ref || '-')}</td>
+            <td>${escapeAttr(t.actor || '-')}</td>
+            <td>${escapeAttr(t.note || '-')}</td>
+          </tr>`;
+      });
+    }
+  }
+
+  function printMaterialQrSheet() {
+    const items = Object.values(db.materialStock || {});
+    if (!items.length) { alert('No materials added yet.'); return; }
+    const container = document.getElementById('printable-qrcodes');
+    container.innerHTML = '';
+    let grid = null;
+    items.forEach((m, idx) => {
+      if (idx % GRID_CAPACITY === 0) {
+        grid = document.createElement('div');
+        grid.className = 'qrcodes-grid mb-4';
+        container.appendChild(grid);
+      }
+      const card = document.createElement('div');
+      card.className = 'label-card';
+      const domId = `mat-qr-${idx}`;
+      card.innerHTML = `
+        <div class="label-details">
+          <div class="label-desc">${escapeAttr(m.itemName)}</div>
+          <div class="label-meta"><strong>ID:</strong> ${escapeAttr(m.matId)} | <strong>MOC:</strong> ${escapeAttr(m.moc)}</div>
+          <div class="label-meta"><strong>Type:</strong> ${escapeAttr(m.materialType || '-')} ${escapeAttr(m.specSize || '')}</div>
+          <div class="label-meta"><strong>Rack:</strong> ${escapeAttr(m.rackLocation)}</div>
+        </div>
+        <div class="qr-container" id="${domId}"></div>`;
+      grid.appendChild(card);
+      new QRCode(document.getElementById(domId), { text: m.matId, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+    });
+    document.body.className = 'mode-qrcodes-only';
+    document.title = 'MATERIAL-STOCK-QRCODES';
+    window.addEventListener('afterprint', () => { document.title = DEFAULT_APP_TITLE; }, { once: true });
+    setTimeout(() => window.print(), 250);
+  }
+
+  function exportMaterialStockExcel() {
+    const rows = Object.values(db.materialStock || {}).map(m => ({
+      'QR ID': m.matId, 'Category': m.category, 'Item Name': m.itemName, 'MOC': m.moc,
+      'Type': m.materialType, 'Size': m.specSize, 'Rack Location': m.rackLocation,
+      'Current Qty': m.currentQty, 'Unit': m.unit, 'Min Qty': m.minReorderQty
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'No material stock' }]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'MaterialStock');
+    XLSX.writeFile(wb, `Material_Stock_${getLocalDateIso(new Date())}.xlsx`);
+  }
+
+  // ---- SHEET STOCK (MANUAL ENTRY — NO BARCODE) ----
+  function initSheetStockSection() {
+    populateSheetDropdowns();
+    const dateEl = document.getElementById('sht-date');
+    if (dateEl && !dateEl.value) dateEl.value = getLocalDateIso(new Date());
+    const typeEl = document.getElementById('sht-entry-type');
+    if (typeEl) {
+      if (currentUserRole === 'laser_operator') typeEl.value = 'OUT_LASER';
+      else if (currentUserRole === 'ducting_operator') typeEl.value = 'OUT_DUCTING';
+      else if (currentUserRole === 'purchase') typeEl.value = 'IN_PURCHASE';
+    }
+    renderSheetStock();
+  }
+
+  function populateSheetDropdowns() {
+    const cat = db.sheetCatalog || { standardSizes: [], mocs: [], thicknesses: [] };
+    const fill = (id, arr) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value;
+      el.innerHTML = (arr || []).map(v => `<option value="${escapeAttr(v)}">${escapeAttr(v)}</option>`).join('');
+      if (prev && arr.includes(prev)) el.value = prev;
+    };
+    fill('sht-size', cat.standardSizes);
+    fill('sht-moc', cat.mocs);
+    fill('sht-thickness', cat.thicknesses);
+  }
+
+  function addSheetCatalogOption(listKey, inputId) {
+    const val = (document.getElementById(inputId)?.value || '').trim();
+    if (!val) return;
+    if (!db.sheetCatalog) db.sheetCatalog = { standardSizes: [], mocs: [], thicknesses: [] };
+    if (!Array.isArray(db.sheetCatalog[listKey])) db.sheetCatalog[listKey] = [];
+    if (!db.sheetCatalog[listKey].includes(val)) {
+      db.sheetCatalog[listKey].push(val);
+      saveData();
+      populateSheetDropdowns();
+    }
+    document.getElementById(inputId).value = '';
+  }
+
+  function submitSheetTxn() {
+    const type = document.getElementById('sht-entry-type').value;
+    const moc = document.getElementById('sht-moc').value;
+    const thickness = document.getElementById('sht-thickness').value;
+    const standardSize = document.getElementById('sht-size').value;
+    const qty = parseInt(document.getElementById('sht-qty').value, 10) || 0;
+    const rackBay = (document.getElementById('sht-rack').value || '').trim();
+    const ref = (document.getElementById('sht-ref').value || '').trim();
+    const note = (document.getElementById('sht-note').value || '').trim();
+    const date = document.getElementById('sht-date').value || getLocalDateIso(new Date());
+
+    if (!moc || !thickness || !standardSize || qty <= 0 || !ref) {
+      alert('MOC, Thickness, Standard Size, Qty (>0), and Project/PO/Supplier are required.');
+      return;
+    }
+
+    const sheetKey = `${moc}__${thickness}__${standardSize}`.replace(/[.$#[\]/]/g, '_');
+    if (!db.sheetStock) db.sheetStock = {};
+    if (!db.sheetStock[sheetKey]) {
+      db.sheetStock[sheetKey] = {
+        sheetKey, moc, thickness, standardSize, rackBay: rackBay || '-',
+        totalIn: 0, laserOut: 0, ductingOut: 0, availableSheets: 0, minSheets: 3, updatedAt: new Date().toISOString()
+      };
+    }
+    const rec = db.sheetStock[sheetKey];
+    if (rackBay) rec.rackBay = rackBay;
+    if (type === 'IN_PURCHASE') rec.totalIn += qty;
+    else if (type === 'OUT_LASER') rec.laserOut += qty;
+    else if (type === 'OUT_DUCTING') rec.ductingOut += qty;
+    rec.availableSheets = rec.totalIn - rec.laserOut - rec.ductingOut;
+    rec.updatedAt = new Date().toISOString();
+
+    if (!Array.isArray(db.sheetTxns)) db.sheetTxns = [];
+    db.sheetTxns.unshift({
+      id: 'SHT_' + Date.now(),
+      timestamp: new Date().toISOString(),
+      date, type, sheetKey, moc, thickness, standardSize, qty,
+      balanceAfter: rec.availableSheets,
+      ref, note: note || '-',
+      actor: currentUserName || currentUserRole || 'Operator'
+    });
+
+    logAudit('SYSTEM', sheetKey, `SHEET ${type}`, currentUserName || 'Operator', `${qty} sheets | ${moc} ${thickness} ${standardSize} | Bal: ${rec.availableSheets} | Ref: ${ref}`, '-', '-');
+    saveData();
+    document.getElementById('sht-qty').value = '1';
+    document.getElementById('sht-ref').value = '';
+    document.getElementById('sht-note').value = '';
+    renderSheetStock();
+  }
+
+  function renderSheetStock() {
+    const tbody = document.querySelector('#sht-balance-table tbody');
+    const txnBody = document.querySelector('#sht-txn-table tbody');
+    if (!tbody) return;
+
+    const search = (document.getElementById('sht-search')?.value || '').trim().toLowerCase();
+    const all = Object.values(db.sheetStock || {});
+    const todayIso = getLocalDateIso(new Date());
+
+    let totalAvail = 0, lowCount = 0;
+    all.forEach(s => {
+      totalAvail += parseInt(s.availableSheets, 10) || 0;
+      if ((parseInt(s.availableSheets, 10) || 0) <= (parseInt(s.minSheets, 10) || 3)) lowCount++;
+    });
+    const laserToday = (db.sheetTxns || []).filter(t => t.date === todayIso && t.type === 'OUT_LASER').reduce((s, t) => s + (t.qty || 0), 0);
+    const ductToday = (db.sheetTxns || []).filter(t => t.date === todayIso && t.type === 'OUT_DUCTING').reduce((s, t) => s + (t.qty || 0), 0);
+
+    if (document.getElementById('sht-kpi-total')) document.getElementById('sht-kpi-total').innerText = totalAvail;
+    if (document.getElementById('sht-kpi-laser')) document.getElementById('sht-kpi-laser').innerText = laserToday;
+    if (document.getElementById('sht-kpi-ducting')) document.getElementById('sht-kpi-ducting').innerText = ductToday;
+    if (document.getElementById('sht-kpi-low')) document.getElementById('sht-kpi-low').innerText = lowCount;
+
+    const filtered = all.filter(s => !search || `${s.moc} ${s.thickness} ${s.standardSize} ${s.rackBay}`.toLowerCase().includes(search));
+    tbody.innerHTML = filtered.length ? '' : '<tr><td colspan="8" class="text-center text-muted">No sheet stock entries yet.</td></tr>';
+    filtered.forEach(s => {
+      const isLow = s.availableSheets <= (s.minSheets || 3);
+      tbody.innerHTML += `
+        <tr class="${isLow ? 'low-stock-row' : ''}">
+          <td class="fw-bold">${escapeAttr(s.moc)}</td>
+          <td>${escapeAttr(s.thickness)}</td>
+          <td>${escapeAttr(s.standardSize)}</td>
+          <td>${escapeAttr(s.rackBay || '-')}</td>
+          <td class="text-success fw-semibold">${s.totalIn}</td>
+          <td class="text-warning-emphasis fw-semibold">${s.laserOut}</td>
+          <td class="text-info-emphasis fw-semibold">${s.ductingOut}</td>
+          <td class="fw-bold text-${isLow ? 'danger' : 'primary'}">${s.availableSheets}</td>
+        </tr>`;
+    });
+
+    if (txnBody) {
+      const txns = (db.sheetTxns || []).slice(0, 100);
+      txnBody.innerHTML = txns.length ? '' : '<tr><td colspan="10" class="text-center text-muted">No sheet transactions yet.</td></tr>';
+      txns.forEach(t => {
+        const badgeCls = t.type === 'IN_PURCHASE' ? 'bg-success' : (t.type === 'OUT_LASER' ? 'bg-warning text-dark' : 'bg-info text-dark');
+        const label = t.type === 'IN_PURCHASE' ? 'IN (Purchase)' : (t.type === 'OUT_LASER' ? 'OUT (Laser)' : 'OUT (Ducting)');
+        txnBody.innerHTML += `
+          <tr>
+            <td>${escapeAttr(formatDate(t.date))}</td>
+            <td><span class="badge ${badgeCls}">${label}</span></td>
+            <td>${escapeAttr(t.moc)}</td>
+            <td>${escapeAttr(t.thickness)}</td>
+            <td>${escapeAttr(t.standardSize)}</td>
+            <td class="fw-bold">${t.qty}</td>
+            <td>${t.balanceAfter}</td>
+            <td>${escapeAttr(t.ref)}</td>
+            <td>${escapeAttr(t.actor)}</td>
+            <td>${escapeAttr(t.note || '-')}</td>
+          </tr>`;
+      });
+    }
+  }
+
+  function exportSheetStockExcel() {
+    const balRows = Object.values(db.sheetStock || {}).map(s => ({
+      'MOC': s.moc, 'Thickness': s.thickness, 'Standard Size': s.standardSize,
+      'Rack/Bay': s.rackBay, 'Total IN': s.totalIn, 'Laser OUT': s.laserOut,
+      'Ducting OUT': s.ductingOut, 'Available Sheets': s.availableSheets
+    }));
+    const txnRows = (db.sheetTxns || []).map(t => ({
+      'Date': t.date, 'Type': t.type, 'MOC': t.moc, 'Thickness': t.thickness,
+      'Size': t.standardSize, 'Qty': t.qty, 'Balance': t.balanceAfter,
+      'Ref/Project/PO': t.ref, 'Actor': t.actor, 'Note/Offcut': t.note
+    }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(balRows.length ? balRows : [{ Note: 'No sheet stock' }]), 'SheetBalance');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txnRows.length ? txnRows : [{ Note: 'No transactions' }]), 'SheetLedger');
+    XLSX.writeFile(wb, `Sheet_Stock_Record_${getLocalDateIso(new Date())}.xlsx`);
   }
 
 </script>
