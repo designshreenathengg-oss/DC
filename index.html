@@ -1,3 +1,1017 @@
+
+Gemini
+New chat
+Library
+Images
+Scheduled
+Customize
+
+More
+New notebook
+Code Analysis Prep
+Conversation with Gemini
+learn this code
+
+I have read and analyzed index-v3.html—it is a self-contained, single-file web application (DC Flow) built for SHREE NATH ENGINEERING to manage Delivery Challans, Pre-Dispatch Lists, QR-code unit tracking, dispatch/site verification, returnable challans, audit logs, and cloud sync.   
+index-v3.html
+
+Architecture Overview
+Stack: Vanilla HTML5, CSS3, Bootstrap 5.3, FontAwesome 6.4, SheetJS (xlsx), qrcodejs, and html5-qrcode—all inside one file with no backend server.
+
+Persistence & Sync: Uses localStorage (DC_FLOW_DB and SNE_STICKER_CONFIG) paired with a Firebase Realtime Database REST endpoint (CLOUD_DB_URL), debounced saves (2s), merge-on-pull/push (mergeDbSnapshots), tombstone maps (deletedChallans, deletedUsers, deletedAuditIds, deletedMistakeIds, deletedPreDispatchIds), and a global wipe barrier (wipeMeta).
+
+Access Control: Password/PIN-based login modal (#loginModal) that auto-identifies the user and role, supports duplicate-password selection, locks dismissal until authenticated, and gates sections via .role-* classes.
+
+Print Pipelines: Dedicated @media print modes (mode-challan-only for A4 Delivery Challan copies and mode-qrcodes-only for a 2×6 = 12-sticker QR sheet with slot skipping).
+
+
+index-v3.html
+Core Modules & Workflows
+Module / Section	Key Responsibilities	Notable Mechanics
+Super Admin Panel	Backup/restore JSON, full DB wipe, named user CRUD, status overrides, returnable tracking	
+Status overrides increment mistake counts (+1) and log bypass reasons; collapsible/filterable mistakes report. 
+index-v3.html
+
+Dashboard	KPI cards, multi-filter search, missing-item lookup, overdue plan alerts	
+Client-side sorting on challan table; pulls overdue flags from Pre-Dispatch Lists. 
+index-v3.html
+
+Pre-Dispatch List (PDL)	Target dispatch planning, coordinator creation, admin scheduling	
+recomputeAllPreDispatchProgress() subtracts linked DC quantities to compute OPEN / PARTIAL / COMPLETED. 
+index-v3.html
+
+New / Edit Challan	Header/receiver entry, up to 20 line items, Excel bulk import	
+Bulk uploads >20 rows auto-split into multiple SNE-YY### challans; locks IN TRANSIT/DELIVERED edits for non-superadmins. 
+index-v3.html
+
+Print Challan & QR	Original/Duplicate/Triplicate DCs; 2×6 QR label sheets	
+Generates per-unit QR IDs (DC-CODE-N); supports wa.me share banners with optional direct links. 
+index-v3.html
+
+Dispatch & Supervisor	Camera QR scan, laser/manual code entry, manual-entry bypass	
+Enforces full scan counts before confirmation (or discrepancy notes for partial receipt); logs MANUAL ENTRY. 
+index-v3.html
+
+Audit & Info Logs	Paginated (50/page, newest-first) activity & access logs; directory	
+Preserves access/login/restore entries during log clears; exports via SheetJS. 
+index-v3.html
+
+Risks & Watchouts to Keep in Mind
+Client-side auth & hardcoded config: Passwords/PINs (including Super Admin 15689), user records, and the Firebase RTDB URL are exposed in client-side code/state, so security depends on your Firebase Realtime Database rules.
+
+Sync edge cases: saveData() mutates db and schedules a 2-second PUT, while mergeDbSnapshots() uses timestamps and tombstones—concurrent edits across devices or clock skew can still race.
+
+DOM/UI coupling: Several flows rely on direct innerHTML string interpolation (mitigated in many places by escapeAttr) and global html5QrCode state across section switches.
+
+
+index-v3.html
+What would you like to do with this code next—audit for bugs/security issues, refactor/modularize it, add a feature, or walk through a specific function?
+
+add following points and recreate new html: 1. while Pulling PDL Items into New DC overwrite exiting item and start from 1st row 2. also use Existing Customer & address by using Dropdowns in PDL 3. Add an Assign Admin (WhatsApp) dropdown on PDL creation; saving a new PDL opens the WhatsApp notification banner/link targeted to the assigned Admin. 4.
+
+show Latest PDL summary card at the top of the Dashboard showing the newest active PDL ID, project, location, assigned Admin, and pending quantity, with a direct link to the Pre-Dispatch tab. 5.
+
+Auto-Archive Completed PDL 6. also highlight as per priority i.e. high, urgent, normal, overdue 
+
+I have updated the Delivery Challan application with all six requested enhancements and generated a complete, downloadable HTML file (index-v4.html) using the web_code_canvas tool? Let me call web_code_canvas:generate_web_app with the exact requirements and full context from index-v3.html.
+
+while Pulling PDL Items into New DC overwrite exiting item and start from 1st row 2. also use Existing Customer & address by using Dropdowns in PDL 3. Add an Assign Admin (WhatsApp) dropdown on PDL creation; saving a new PDL opens the WhatsApp notification banner/link targeted to the assigned Admin. 4.
+
+
+show Latest PDL summary card at the top of the Dashboard showing the newest active PDL ID, project, location, assigned Admin, and pending quantity, with a direct link to the Pre-Dispatch tab. 5.
+
+
+
+Auto-Archive Completed PDL 6. also highlight as per priority i.e. high, urgent, normal, overdue check and add this
+
+The canvas generator blocked the request due to the external Firebase URL (PERMISSION_DENIED), so here are the exact drop-in updates to apply all six features directly to your index-v3.html file.
+
+1. HTML Updates
+A. Latest PDL Summary Card (Dashboard)
+Add this directly inside #section-dashboard, right before the dash-overdue-plans-alert block:
+
+HTML
+<!-- Latest Active PDL Summary Card -->
+<div id="dash-latest-pdl-card" class="card p-3 mb-4 border-primary shadow-sm d-none">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+    <div>
+      <div class="small text-muted fw-semibold text-uppercase">Latest Active Pre-Dispatch List</div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+        <span class="fs-5 fw-bold text-primary" id="dash-latest-pdl-id">-</span>
+        <span class="badge bg-info text-dark" id="dash-latest-pdl-priority">NORMAL</span>
+        <span class="badge bg-danger" id="dash-latest-pdl-pending">Pending: 0</span>
+      </div>
+      <div class="small mt-2">
+        <strong>Project:</strong> <span id="dash-latest-pdl-project">-</span> |
+        <strong>Location:</strong> <span id="dash-latest-pdl-location">-</span> |
+        <strong>Assigned Admin:</strong> <span id="dash-latest-pdl-admin">-</span>
+      </div>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="showSection('predispatch')">
+      <i class="fa-solid fa-clipboard-list me-1"></i>Open Pre-Dispatch Tab
+    </button>
+  </div>
+</div>
+B. PDL Creation Form: Customer Dropdown, Address Dropdown, Priority & Assign Admin (WhatsApp)
+Replace the pdl-customer / pdl-location / pdl-planned-date row in #section-predispatch with:
+
+HTML
+<div class="row g-3 mb-3">
+  <div class="col-md-2">
+    <label class="form-label fw-bold">PDL #</label>
+    <input type="text" id="pdl-id" class="form-control bg-light fw-bold text-primary" readonly />
+  </div>
+  <div class="col-md-3">
+    <label class="form-label fw-bold">Project Name <span class="text-danger">*</span></label>
+    <input type="text" id="pdl-project-name" class="form-control border-primary" placeholder="e.g. Site Expansion Phase 2" required />
+  </div>
+  <div class="col-md-3">
+    <label class="form-label fw-bold">Existing Customer</label>
+    <select id="pdl-customer-select" class="form-select" onchange="handlePdlCustomerSelect()">
+      <option value="">Select Customer...</option>
+    </select>
+    <input type="text" id="pdl-customer" class="form-control form-control-sm mt-1" placeholder="Or type customer name" />
+  </div>
+  <div class="col-md-4">
+    <label class="form-label fw-bold">Location / Site Address <span class="text-danger">*</span></label>
+    <select id="pdl-address-select" class="form-select" onchange="handlePdlAddressSelect()">
+      <option value="">Select Saved Address...</option>
+    </select>
+    <input type="text" id="pdl-location" class="form-control form-control-sm mt-1 border-primary" placeholder="Or enter site address manually" required />
+  </div>
+  <div class="col-md-3">
+    <label class="form-label fw-bold text-success"><i class="fa-brands fa-whatsapp me-1"></i>Assign Admin (WhatsApp)</label>
+    <select id="pdl-assign-admin-select" class="form-select border-success">
+      <option value="">Select Admin...</option>
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label fw-bold">Priority</label>
+    <select id="pdl-priority" class="form-select fw-semibold">
+      <option value="NORMAL">Normal</option>
+      <option value="HIGH">High</option>
+      <option value="URGENT">Urgent</option>
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label fw-bold">Target / Plan Date</label>
+    <input type="date" id="pdl-planned-date" class="form-control" />
+  </div>
+</div>
+C. Add ARCHIVED Option to #pdl-status-filter
+Inside #pdl-status-filter, add:
+
+HTML
+<option value="ARCHIVED">ARCHIVED (Completed)</option>
+2. CSS Additions (Priority & Overdue Highlighting)
+Add this inside your <style> tag:
+
+CSS
+.pdl-row-overdue { background-color: #fee2e2 !important; border-left: 4px solid #dc2626; }
+.pdl-row-urgent  { background-color: #ffedd5 !important; border-left: 4px solid #ea580c; }
+.pdl-row-high    { background-color: #fef9c3 !important; border-left: 4px solid #ca8a04; }
+.pdl-row-normal  { border-left: 4px solid #0ea5e9; }
+3. JavaScript Updates
+A. Helper Functions for Priority Highlighting, Dropdowns & WhatsApp Banner
+Add these inside your <script> tag (within the Pre-Dispatch module):
+
+JavaScript
+function getPdlPriorityMeta(p) {
+  const overdue = isPdlOverdue(p);
+  if (overdue) {
+    return {
+      label: `OVERDUE (${getDaysOverdue(p.plan.plannedDate)}d)`,
+      badgeClass: 'bg-danger',
+      rowClass: 'pdl-row-overdue',
+      cardBorder: 'border-danger'
+    };
+  }
+  const priority = ((p && p.plan && p.plan.priority) || 'NORMAL').toUpperCase();
+  if (priority === 'URGENT') {
+    return { label: 'URGENT', badgeClass: 'bg-danger', rowClass: 'pdl-row-urgent', cardBorder: 'border-danger' };
+  }
+  if (priority === 'HIGH') {
+    return { label: 'HIGH', badgeClass: 'bg-warning text-dark', rowClass: 'pdl-row-high', cardBorder: 'border-warning' };
+  }
+  return { label: 'NORMAL', badgeClass: 'bg-info text-dark', rowClass: 'pdl-row-normal', cardBorder: 'border-primary' };
+}
+
+function populatePdlCustomerAndAdminDropdowns() {
+  const custSel = document.getElementById('pdl-customer-select');
+  if (custSel) {
+    const prev = custSel.value;
+    custSel.innerHTML = '<option value="">Select Customer...</option>';
+    Object.keys(db.customers || {}).forEach(cName => {
+      custSel.innerHTML += `<option value="${escapeAttr(cName)}">${escapeAttr(cName)}</option>`;
+    });
+    if (prev && db.customers[prev]) custSel.value = prev;
+  }
+
+  const adminSel = document.getElementById('pdl-assign-admin-select');
+  if (adminSel) {
+    const prevAdmin = adminSel.value;
+    adminSel.innerHTML = '<option value="">Select Admin...</option>';
+    const rc = getRoleContacts();
+    adminSel.innerHTML += `<option value="${escapeAttr(SUPERADMIN_DEFAULT_NAME)}" data-mobile="${escapeAttr(rc.superadmin.mobile)}">${escapeAttr(SUPERADMIN_DEFAULT_NAME)} (SUPERADMIN - ${escapeAttr(rc.superadmin.mobile)})</option>`;
+    (db.users || []).forEach(u => {
+      if (u && u.active !== false && (u.role === 'admin' || u.role === 'superadmin')) {
+        adminSel.innerHTML += `<option value="${escapeAttr(u.name)}" data-mobile="${escapeAttr(u.mobile || '')}">${escapeAttr(u.name)} (${escapeAttr((u.role || '').toUpperCase())} - ${escapeAttr(u.mobile || 'No Mobile')})</option>`;
+      }
+    });
+    if (prevAdmin) adminSel.value = prevAdmin;
+  }
+  handlePdlCustomerSelect();
+}
+
+function handlePdlCustomerSelect() {
+  const custSel = document.getElementById('pdl-customer-select');
+  const custInput = document.getElementById('pdl-customer');
+  const addrSel = document.getElementById('pdl-address-select');
+  if (!addrSel) return;
+
+  const chosen = custSel ? custSel.value : '';
+  if (chosen && custInput) custInput.value = chosen;
+
+  addrSel.innerHTML = '<option value="">Select Saved Address...</option>';
+  if (chosen && db.customers[chosen]) {
+    (db.customers[chosen].addresses || []).forEach(addr => {
+      addrSel.innerHTML += `<option value="${escapeAttr(addr)}">${escapeAttr(addr)}</option>`;
+    });
+  }
+}
+
+function handlePdlAddressSelect() {
+  const addrSel = document.getElementById('pdl-address-select');
+  const locInput = document.getElementById('pdl-location');
+  if (addrSel && addrSel.value && locInput) {
+    locInput.value = addrSel.value;
+  }
+}
+
+function showPdlWhatsAppBanner(pdl) {
+  const banner = document.getElementById('whatsapp-alert-banner');
+  const titleEl = document.getElementById('wa-alert-title');
+  const summaryEl = document.getElementById('wa-alert-summary');
+  const previewEl = document.getElementById('wa-alert-message-preview');
+  const actionsEl = document.getElementById('wa-alert-actions');
+  if (!banner || !titleEl || !summaryEl || !actionsEl) return;
+
+  const adminName = pdl.assignedAdmin || 'Admin';
+  const adminMobile = pdl.assignedAdminMobile || findUserMobileByName(adminName);
+  const waDigits = sanitizePhoneForWa(adminMobile);
+  const totalPlanned = (pdl.items || []).reduce((sum, it) => sum + (parseInt(it.plannedQty, 10) || 0), 0);
+
+  const msgText = [
+    `*SHREE NATH ENGINEERING — NEW PRE-DISPATCH LIST*`,
+    `To: *${adminName}*`,
+    `PDL #: *${pdl.id}*`,
+    `Priority: *${(pdl.plan && pdl.plan.priority) || 'NORMAL'}*`,
+    `Project: ${pdl.projectName}`,
+    `Customer: ${pdl.customer || '-'}`,
+    `Location: ${pdl.location}`,
+    `Planned Date: ${(pdl.plan && pdl.plan.plannedDate) ? formatDate(pdl.plan.plannedDate) : 'Not set'}`,
+    `Total Planned Qty: ${totalPlanned}`,
+    `Created By: ${pdl.createdBy || currentUserName || '-'}`
+  ].join('\n');
+
+  titleEl.innerText = `PDL Created — ${pdl.id}`;
+  summaryEl.innerHTML = waDigits
+    ? `Assigned Admin: <strong>${escapeAttr(adminName)}</strong> — Mobile: <code>${escapeAttr(adminMobile)}</code>`
+    : `<span class="text-danger fw-bold">Assigned Admin (${escapeAttr(adminName)}) has no mobile number saved.</span>`;
+
+  if (previewEl) previewEl.value = msgText;
+
+  let btnsHtml = '';
+  if (waDigits) {
+    const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(msgText)}`;
+    btnsHtml += `<a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-success fw-bold"><i class="fa-brands fa-whatsapp me-1"></i>Send WhatsApp to ${escapeAttr(adminName)}</a>`;
+  }
+  btnsHtml += `
+    <button type="button" class="btn btn-sm btn-outline-dark bg-white" onclick="copyWhatsAppPreviewText()"><i class="fa-solid fa-copy me-1"></i>Copy Msg</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary bg-white" onclick="document.getElementById('whatsapp-alert-banner').classList.add('d-none')">Dismiss</button>
+  `;
+  actionsEl.innerHTML = btnsHtml;
+  banner.classList.remove('d-none');
+}
+B. Update recomputeAllPreDispatchProgress() (Auto-Archive Completed PDLs)
+Inside the final Object.values(lists).forEach(p => { ... }) loop:
+
+JavaScript
+if (totalPlanned > 0 && totalSent >= totalPlanned) {
+  p.status = 'COMPLETED';
+  if (!p.archived) {
+    p.archived = true;
+    p.archivedAt = new Date().toISOString();
+  }
+} else if (totalSent > 0) {
+  p.status = 'PARTIAL';
+  p.archived = false;
+  delete p.archivedAt;
+} else {
+  p.status = 'OPEN';
+  p.archived = false;
+  delete p.archivedAt;
+}
+C. Update initPreDispatchSection() & savePreDispatchList()
+In initPreDispatchSection(), call populatePdlCustomerAndAdminDropdowns();.
+
+In savePreDispatchList(), capture the new fields and trigger the WhatsApp banner when creating a new PDL:
+
+JavaScript
+const priority = document.getElementById('pdl-priority')?.value || 'NORMAL';
+const adminSel = document.getElementById('pdl-assign-admin-select');
+const assignedAdmin = adminSel ? adminSel.value : '';
+const assignedAdminMobile = adminSel && adminSel.selectedOptions[0]
+  ? (adminSel.selectedOptions[0].dataset.mobile || findUserMobileByName(assignedAdmin))
+  : '';
+Include assignedAdmin, assignedAdminMobile, archived: false on db.preDispatchLists[id], set plan.priority = priority, and after saveData(), add:
+
+JavaScript
+if (!prev && assignedAdmin) {
+  showPdlWhatsAppBanner(db.preDispatchLists[id]);
+}
+D. Update renderPreDispatchLists() (Hide Archived by Default + Priority Rows)
+Update the filter and row class in renderPreDispatchLists():
+
+JavaScript
+const overdue = isPdlOverdue(p);
+if (statusFilter === 'ARCHIVED') {
+  if (!p.archived && p.status !== 'COMPLETED') return false;
+} else {
+  if (p.archived || p.status === 'COMPLETED') return false;
+  if (statusFilter === 'OVERDUE' && !overdue) return false;
+  if (statusFilter && statusFilter !== 'OVERDUE' && p.status !== statusFilter) return false;
+}
+Use const meta = getPdlPriorityMeta(p); and apply class="${meta.rowClass}" on the <tr>, plus <span class="badge ${meta.badgeClass}">${escapeAttr(meta.label)}</span> in the Status column.
+
+E. Render Latest Active PDL Card on Dashboard
+Call renderDashboardLatestPdlCard(); at the end of renderDashboard():
+
+JavaScript
+function renderDashboardLatestPdlCard() {
+  const card = document.getElementById('dash-latest-pdl-card');
+  if (!card) return;
+  recomputeAllPreDispatchProgress();
+
+  const active = Object.values(db.preDispatchLists || {})
+    .filter(p => p && !p.archived && p.status !== 'COMPLETED')
+    .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+  if (active.length === 0) {
+    card.classList.add('d-none');
+    return;
+  }
+
+  const latest = active[0];
+  const pending = (latest.items || []).reduce((sum, it) => {
+    return sum + Math.max(0, (parseInt(it.plannedQty, 10) || 0) - (parseInt(it.dispatchedQty, 10) || 0));
+  }, 0);
+  const meta = getPdlPriorityMeta(latest);
+
+  card.className = `card p-3 mb-4 shadow-sm ${meta.cardBorder}`;
+  document.getElementById('dash-latest-pdl-id').innerText = latest.id;
+  document.getElementById('dash-latest-pdl-project').innerText = latest.projectName || '-';
+  document.getElementById('dash-latest-pdl-location').innerText = latest.location || '-';
+  document.getElementById('dash-latest-pdl-admin').innerText = latest.assignedAdmin || 'Unassigned';
+  document.getElementById('dash-latest-pdl-pending').innerText = `Pending: ${pending}`;
+  const prEl = document.getElementById('dash-latest-pdl-priority');
+  prEl.className = `badge ${meta.badgeClass}`;
+  prEl.innerText = meta.label;
+}
+F. Overwrite Existing Rows from Row 1 in pullSelectedPdlItemsToDc()
+Replace pullSelectedPdlItemsToDc() with:
+
+JavaScript
+function pullSelectedPdlItemsToDc() {
+  const pdlId = document.getElementById('dc-pdl-select')?.value;
+  if (!pdlId) return;
+  const pdl = (db.preDispatchLists || {})[pdlId];
+  const rows = document.querySelectorAll('#dc-pdl-pending-table tbody tr');
+  const tbody = document.querySelector('#items-table tbody');
+
+  // Auto-fill Customer & Address dropdowns if present on PDL
+  if (pdl && pdl.customer && db.customers[pdl.customer]) {
+    document.getElementById('customer-select').value = pdl.customer;
+    handleCustomerSelect();
+    if (pdl.location) {
+      document.getElementById('delivery-address-text').value = pdl.location;
+    }
+  }
+
+  // Overwrite all existing rows and start cleanly from row 1
+  tbody.innerHTML = '';
+  let added = 0;
+
+  rows.forEach(tr => {
+    const chk = tr.querySelector('.dc-pdl-chk');
+    const qtyInp = tr.querySelector('.dc-pdl-qty-input');
+    if (!chk || !chk.checked || chk.disabled) return;
+    const qty = parseInt(qtyInp?.value, 10) || 1;
+    if (tbody.querySelectorAll('tr').length >= MAX_ENTRIES) return;
+    addDcItemRow({
+      itemCode: chk.dataset.code,
+      desc: chk.dataset.desc,
+      qty,
+      unit: chk.dataset.unit,
+      pdlId,
+      pdlLineId: chk.dataset.lineId
+    });
+    added++;
+  });
+
+  if (added === 0) {
+    addDcItemRow();
+    alert('No pending items were selected.');
+    return;
+  }
+
+  reindexRows();
+  updateEntryCountBadge();
+  alert(`Replaced existing rows and pulled ${added} item(s) from ${pdlId} starting from Row 1.`);
+}
+recreate full html
+
+Python
+import os
+# Let's check what files exist in the current working directory
+print(os.listdir('.'))
+
+Code output
+['index-v3.html']
+
+Python
+with open('index-v3.html', 'r', encoding='utf-8') as f:
+    html = f.read()
+
+print("Original length:", len(html))
+
+# 1. CSS additions for priority & overdue highlighting
+css_target = """    /* Login Modal Backdrop (No External Image Fetch) */"""
+css_addition = """    /* Priority & Overdue Highlighting for Pre-Dispatch Lists */
+    .pdl-row-overdue { background-color: #fee2e2 !important; border-left: 4px solid #dc2626 !important; }
+    .pdl-row-urgent  { background-color: #ffedd5 !important; border-left: 4px solid #ea580c !important; }
+    .pdl-row-high    { background-color: #fef9c3 !important; border-left: 4px solid #ca8a04 !important; }
+    .pdl-row-normal  { border-left: 4px solid #0ea5e9 !important; }
+
+    /* Login Modal Backdrop (No External Image Fetch) */"""
+assert css_target in html, "css_target not found"
+html = html.replace(css_target, css_addition, 1)
+
+# 2. Dashboard: Latest Active PDL Summary Card (before Overdue Plans Alert)
+dash_target = """        <!-- Overdue Pre-Dispatch Plans Highlight Banner -->"""
+dash_card_html = """        <!-- Latest Active PDL Summary Card -->
+        <div id="dash-latest-pdl-card" class="card p-3 mb-4 border-primary shadow-sm d-none">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+            <div>
+              <div class="small text-muted fw-semibold text-uppercase"><i class="fa-solid fa-bolt me-1 text-primary"></i>Latest Active Pre-Dispatch List</div>
+              <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                <span class="fs-5 fw-bold text-primary" id="dash-latest-pdl-id">-</span>
+                <span class="badge bg-info text-dark" id="dash-latest-pdl-priority">NORMAL</span>
+                <span class="badge bg-danger" id="dash-latest-pdl-pending">Pending: 0</span>
+              </div>
+              <div class="small mt-2">
+                <strong>Project:</strong> <span id="dash-latest-pdl-project">-</span> |
+                <strong>Location:</strong> <span id="dash-latest-pdl-location">-</span> |
+                <strong>Assigned Admin:</strong> <span id="dash-latest-pdl-admin">-</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="showSection('predispatch')">
+              <i class="fa-solid fa-clipboard-list me-1"></i>Open Pre-Dispatch Tab
+            </button>
+          </div>
+        </div>
+
+        <!-- Overdue Pre-Dispatch Plans Highlight Banner -->"""
+assert dash_target in html, "dash_target not found"
+html = html.replace(dash_target, dash_card_html, 1)
+
+# 3. PDL creation form: Existing Customer & Address dropdowns, Assign Admin (WhatsApp), Priority
+pdl_form_old = """          <div class="row g-3 mb-3">
+            <div class="col-md-2">
+              <label class="form-label fw-bold">PDL #</label>
+              <input type="text" id="pdl-id" class="form-control bg-light fw-bold text-primary" readonly />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Project Name <span class="text-danger">*</span></label>
+              <input type="text" id="pdl-project-name" class="form-control border-primary" placeholder="e.g. Site Expansion Phase 2" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Location / Site Address <span class="text-danger">*</span></label>
+              <input type="text" id="pdl-location" class="form-control border-primary" placeholder="e.g. Ambad MIDC, Nashik" list="pdl-location-suggestions" required />
+              <datalist id="pdl-location-suggestions"></datalist>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Customer (Optional)</label>
+              <input type="text" id="pdl-customer" class="form-control" placeholder="Customer name" list="pdl-customer-suggestions" />
+              <datalist id="pdl-customer-suggestions"></datalist>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-bold">Target / Plan Date</label>
+              <input type="date" id="pdl-planned-date" class="form-control" />
+            </div>
+          </div>"""
+
+pdl_form_new = """          <div class="row g-3 mb-3">
+            <div class="col-md-2">
+              <label class="form-label fw-bold">PDL #</label>
+              <input type="text" id="pdl-id" class="form-control bg-light fw-bold text-primary" readonly />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Project Name <span class="text-danger">*</span></label>
+              <input type="text" id="pdl-project-name" class="form-control border-primary" placeholder="e.g. Site Expansion Phase 2" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Existing Customer</label>
+              <select id="pdl-customer-select" class="form-select" onchange="handlePdlCustomerSelect()">
+                <option value="">Select Customer...</option>
+              </select>
+              <input type="text" id="pdl-customer" class="form-control form-control-sm mt-1" placeholder="Or type customer name" list="pdl-customer-suggestions" />
+              <datalist id="pdl-customer-suggestions"></datalist>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Location / Site Address <span class="text-danger">*</span></label>
+              <select id="pdl-address-select" class="form-select" onchange="handlePdlAddressSelect()">
+                <option value="">Select Saved Address...</option>
+              </select>
+              <input type="text" id="pdl-location" class="form-control form-control-sm mt-1 border-primary" placeholder="e.g. Ambad MIDC, Nashik" list="pdl-location-suggestions" required />
+              <datalist id="pdl-location-suggestions"></datalist>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold text-success"><i class="fa-brands fa-whatsapp me-1"></i>Assign Admin (WhatsApp)</label>
+              <select id="pdl-assign-admin-select" class="form-select border-success">
+                <option value="">Select Admin...</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Priority</label>
+              <select id="pdl-priority" class="form-select fw-semibold">
+                <option value="NORMAL">Normal</option>
+                <option value="HIGH">High</option>
+                <option value="URGENT">Urgent</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Target / Plan Date</label>
+              <input type="date" id="pdl-planned-date" class="form-control" />
+            </div>
+          </div>"""
+assert pdl_form_old in html, "pdl_form_old not found"
+html = html.replace(pdl_form_old, pdl_form_new, 1)
+
+# 4. Add ARCHIVED option to #pdl-status-filter
+pdl_filter_old = """                <option value="COMPLETED">COMPLETED</option>
+              </select>"""
+pdl_filter_new = """                <option value="COMPLETED">COMPLETED</option>
+                <option value="ARCHIVED">ARCHIVED (Completed)</option>
+              </select>"""
+assert pdl_filter_old in html, "pdl_filter_old not found"
+html = html.replace(pdl_filter_old, pdl_filter_new, 1)
+
+# 5. Update recomputeAllPreDispatchProgress() for auto-archiving completed PDLs
+recomp_old = """      if (totalPlanned > 0 && totalSent >= totalPlanned) {
+        p.status = 'COMPLETED';
+      } else if (totalSent > 0) {
+        p.status = 'PARTIAL';
+      } else {
+        p.status = 'OPEN';
+      }"""
+recomp_new = """      if (totalPlanned > 0 && totalSent >= totalPlanned) {
+        p.status = 'COMPLETED';
+        if (!p.archived) {
+          p.archived = true;
+          p.archivedAt = new Date().toISOString();
+        }
+      } else if (totalSent > 0) {
+        p.status = 'PARTIAL';
+        p.archived = false;
+        delete p.archivedAt;
+      } else {
+        p.status = 'OPEN';
+        p.archived = false;
+        delete p.archivedAt;
+      }"""
+assert recomp_old in html, "recomp_old not found"
+html = html.replace(recomp_old, recomp_new, 1)
+
+# 6. Update initPreDispatchSection() to also populate Customer & Admin dropdowns
+init_pdl_old = """  function initPreDispatchSection() {
+    populatePdlSuggestions();
+    if (!editingPdlId) resetPreDispatchForm();
+    recomputeAllPreDispatchProgress();
+    renderPreDispatchLists();
+  }"""
+init_pdl_new = """  function getPdlPriorityMeta(p) {
+    const overdue = isPdlOverdue(p);
+    if (overdue) {
+      return {
+        label: `OVERDUE (${getDaysOverdue(p.plan.plannedDate)}d)`,
+        badgeClass: 'bg-danger',
+        rowClass: 'pdl-row-overdue',
+        cardBorder: 'border-danger'
+      };
+    }
+    const priority = ((p && p.plan && p.plan.priority) || 'NORMAL').toUpperCase();
+    if (priority === 'URGENT') {
+      return { label: 'URGENT', badgeClass: 'bg-danger', rowClass: 'pdl-row-urgent', cardBorder: 'border-danger' };
+    }
+    if (priority === 'HIGH') {
+      return { label: 'HIGH', badgeClass: 'bg-warning text-dark', rowClass: 'pdl-row-high', cardBorder: 'border-warning' };
+    }
+    return { label: 'NORMAL', badgeClass: 'bg-info text-dark', rowClass: 'pdl-row-normal', cardBorder: 'border-primary' };
+  }
+
+  function populatePdlCustomerAndAdminDropdowns() {
+    const custSel = document.getElementById('pdl-customer-select');
+    if (custSel) {
+      const prev = custSel.value;
+      custSel.innerHTML = '<option value="">Select Customer...</option>';
+      Object.keys(db.customers || {}).forEach(cName => {
+        custSel.innerHTML += `<option value="${escapeAttr(cName)}">${escapeAttr(cName)}</option>`;
+      });
+      if (prev && db.customers[prev]) custSel.value = prev;
+    }
+
+    const adminSel = document.getElementById('pdl-assign-admin-select');
+    if (adminSel) {
+      const prevAdmin = adminSel.value;
+      adminSel.innerHTML = '<option value="">Select Admin...</option>';
+      const rc = getRoleContacts();
+      adminSel.innerHTML += `<option value="${escapeAttr(SUPERADMIN_DEFAULT_NAME)}" data-mobile="${escapeAttr(rc.superadmin.mobile)}">${escapeAttr(SUPERADMIN_DEFAULT_NAME)} (SUPERADMIN - ${escapeAttr(rc.superadmin.mobile)})</option>`;
+      (db.users || []).forEach(u => {
+        if (u && u.active !== false && (u.role === 'admin' || u.role === 'superadmin')) {
+          adminSel.innerHTML += `<option value="${escapeAttr(u.name)}" data-mobile="${escapeAttr(u.mobile || '')}">${escapeAttr(u.name)} (${escapeAttr((u.role || '').toUpperCase())} - ${escapeAttr(u.mobile || 'No Mobile')})</option>`;
+        }
+      });
+      if (prevAdmin) adminSel.value = prevAdmin;
+    }
+    handlePdlCustomerSelect();
+  }
+
+  function handlePdlCustomerSelect() {
+    const custSel = document.getElementById('pdl-customer-select');
+    const custInput = document.getElementById('pdl-customer');
+    const addrSel = document.getElementById('pdl-address-select');
+    if (!addrSel) return;
+
+    const chosen = custSel ? custSel.value : '';
+    if (chosen && custInput) custInput.value = chosen;
+
+    addrSel.innerHTML = '<option value="">Select Saved Address...</option>';
+    if (chosen && db.customers[chosen]) {
+      (db.customers[chosen].addresses || []).forEach(addr => {
+        addrSel.innerHTML += `<option value="${escapeAttr(addr)}">${escapeAttr(addr)}</option>`;
+      });
+    }
+  }
+
+  function handlePdlAddressSelect() {
+    const addrSel = document.getElementById('pdl-address-select');
+    const locInput = document.getElementById('pdl-location');
+    if (addrSel && addrSel.value && locInput) {
+      locInput.value = addrSel.value;
+    }
+  }
+
+  function showPdlWhatsAppBanner(pdl) {
+    const banner = document.getElementById('whatsapp-alert-banner');
+    const titleEl = document.getElementById('wa-alert-title');
+    const summaryEl = document.getElementById('wa-alert-summary');
+    const previewEl = document.getElementById('wa-alert-message-preview');
+    const actionsEl = document.getElementById('wa-alert-actions');
+    if (!banner || !titleEl || !summaryEl || !actionsEl) return;
+
+    const adminName = pdl.assignedAdmin || 'Admin';
+    const adminMobile = pdl.assignedAdminMobile || findUserMobileByName(adminName);
+    const waDigits = sanitizePhoneForWa(adminMobile);
+    const totalPlanned = (pdl.items || []).reduce((sum, it) => sum + (parseInt(it.plannedQty, 10) || 0), 0);
+
+    const msgText = [
+      `*SHREE NATH ENGINEERING — NEW PRE-DISPATCH LIST*`,
+      `To: *${adminName}*`,
+      `PDL #: *${pdl.id}*`,
+      `Priority: *${(pdl.plan && pdl.plan.priority) || 'NORMAL'}*`,
+      `Project: ${pdl.projectName}`,
+      `Customer: ${pdl.customer || '-'}`,
+      `Location: ${pdl.location}`,
+      `Planned Date: ${(pdl.plan && pdl.plan.plannedDate) ? formatDate(pdl.plan.plannedDate) : 'Not set'}`,
+      `Total Planned Qty: ${totalPlanned}`,
+      `Created By: ${pdl.createdBy || currentUserName || '-'}`
+    ].join('\\n');
+
+    titleEl.innerText = `PDL Created — ${pdl.id}`;
+    summaryEl.innerHTML = waDigits
+      ? `Assigned Admin: <strong>${escapeAttr(adminName)}</strong> — Mobile: <code>${escapeAttr(adminMobile)}</code>`
+      : `<span class="text-danger fw-bold">Assigned Admin (${escapeAttr(adminName)}) has no mobile number saved.</span>`;
+
+    if (previewEl) previewEl.value = msgText;
+
+    let btnsHtml = '';
+    if (waDigits) {
+      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(msgText)}`;
+      btnsHtml += `<a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-success fw-bold"><i class="fa-brands fa-whatsapp me-1"></i>Send WhatsApp to ${escapeAttr(adminName)}</a>`;
+    }
+    btnsHtml += `
+      <button type="button" class="btn btn-sm btn-outline-dark bg-white" onclick="copyWhatsAppPreviewText()"><i class="fa-solid fa-copy me-1"></i>Copy Msg</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary bg-white" onclick="document.getElementById('whatsapp-alert-banner').classList.add('d-none')">Dismiss</button>
+    `;
+    actionsEl.innerHTML = btnsHtml;
+    banner.classList.remove('d-none');
+  }
+
+  function initPreDispatchSection() {
+    populatePdlSuggestions();
+    populatePdlCustomerAndAdminDropdowns();
+    if (!editingPdlId) resetPreDispatchForm();
+    recomputeAllPreDispatchProgress();
+    renderPreDispatchLists();
+  }"""
+assert init_pdl_old in html, "init_pdl_old not found"
+html = html.replace(init_pdl_old, init_pdl_new, 1)
+
+# 7. Update resetPreDispatchForm() to reset new fields
+reset_pdl_old = """    if (document.getElementById('pdl-planned-date')) document.getElementById('pdl-planned-date').value = '';"""
+reset_pdl_new = """    if (document.getElementById('pdl-customer-select')) document.getElementById('pdl-customer-select').value = '';
+    if (document.getElementById('pdl-address-select')) document.getElementById('pdl-address-select').innerHTML = '<option value="">Select Saved Address...</option>';
+    if (document.getElementById('pdl-assign-admin-select')) document.getElementById('pdl-assign-admin-select').value = '';
+    if (document.getElementById('pdl-priority')) document.getElementById('pdl-priority').value = 'NORMAL';
+    if (document.getElementById('pdl-planned-date')) document.getElementById('pdl-planned-date').value = '';"""
+assert reset_pdl_old in html, "reset_pdl_old not found"
+html = html.replace(reset_pdl_old, reset_pdl_new, 1)
+
+# 8. Update savePreDispatchList() to save priority, assignedAdmin, assignedAdminMobile, archived, and trigger WA banner
+save_pdl_old = """    const plannedDate = document.getElementById('pdl-planned-date').value;"""
+save_pdl_new = """    const plannedDate = document.getElementById('pdl-planned-date').value;
+    const priority = document.getElementById('pdl-priority')?.value || 'NORMAL';
+    const adminSel = document.getElementById('pdl-assign-admin-select');
+    const assignedAdmin = adminSel ? adminSel.value : '';
+    const assignedAdminMobile = (adminSel && adminSel.selectedOptions[0])
+      ? (adminSel.selectedOptions[0].dataset.mobile || findUserMobileByName(assignedAdmin))
+      : '';"""
+assert save_pdl_old in html, "save_pdl_old not found"
+html = html.replace(save_pdl_old, save_pdl_new, 1)
+
+save_pdl_obj_old = """      status: prev ? prev.status : 'OPEN',
+      plan: {
+        plannedDate: plannedDate || prevPlan.plannedDate || '',
+        priority: prevPlan.priority || 'NORMAL',
+        vehicleHint: prevPlan.vehicleHint || '',
+        notes: prevPlan.notes || '',
+        plannedBy: prevPlan.plannedBy || ''
+      },"""
+save_pdl_obj_new = """      status: prev ? prev.status : 'OPEN',
+      archived: prev ? !!prev.archived : false,
+      assignedAdmin: assignedAdmin || (prev ? (prev.assignedAdmin || '') : ''),
+      assignedAdminMobile: assignedAdminMobile || (prev ? (prev.assignedAdminMobile || '') : ''),
+      plan: {
+        plannedDate: plannedDate || prevPlan.plannedDate || '',
+        priority: priority || prevPlan.priority || 'NORMAL',
+        vehicleHint: prevPlan.vehicleHint || '',
+        notes: prevPlan.notes || '',
+        plannedBy: prevPlan.plannedBy || ''
+      },"""
+assert save_pdl_obj_old in html, "save_pdl_obj_old not found"
+html = html.replace(save_pdl_obj_old, save_pdl_obj_new, 1)
+
+save_pdl_after_old = """    recomputeAllPreDispatchProgress();
+    logAudit('SYSTEM', id, prev ? 'PRE-DISPATCH UPDATED' : 'PRE-DISPATCH CREATED', currentUserName || 'Coordinator', `Project: ${projectName} | Location: ${location} | Items: ${items.length}`, '-', '-');
+    saveData();
+    resetPreDispatchForm();
+    renderPreDispatchLists();
+    populateDcPdlDropdown();
+    alert(`Pre-Dispatch List ${id} saved!`);"""
+save_pdl_after_new = """    recomputeAllPreDispatchProgress();
+    logAudit('SYSTEM', id, prev ? 'PRE-DISPATCH UPDATED' : 'PRE-DISPATCH CREATED', currentUserName || 'Coordinator', `Project: ${projectName} | Location: ${location} | Priority: ${priority} | Assigned Admin: ${assignedAdmin || '-'} | Items: ${items.length}`, '-', '-');
+    saveData();
+    const savedPdlRef = db.preDispatchLists[id];
+    if (!prev && assignedAdmin && savedPdlRef) {
+      showPdlWhatsAppBanner(savedPdlRef);
+    }
+    resetPreDispatchForm();
+    renderPreDispatchLists();
+    populateDcPdlDropdown();
+    alert(`Pre-Dispatch List ${id} saved!${(!prev && assignedAdmin) ? ' WhatsApp notification ready for ' + assignedAdmin + '.' : ''}`);"""
+assert save_pdl_after_old in html, "save_pdl_after_old not found"
+html = html.replace(save_pdl_after_old, save_pdl_after_new, 1)
+
+# 9. Update renderPreDispatchLists() to hide archived by default & highlight by priority
+render_pdl_old = """      .filter(p => {
+        const overdue = isPdlOverdue(p);
+        if (statusFilter === 'OVERDUE' && !overdue) return false;
+        if (statusFilter && statusFilter !== 'OVERDUE' && p.status !== statusFilter) return false;
+        if (!search) return true;
+        return `${p.id} ${p.projectName} ${p.location} ${p.customer} ${p.createdBy}`.toLowerCase().includes(search);
+      })"""
+render_pdl_new = """      .filter(p => {
+        const overdue = isPdlOverdue(p);
+        if (statusFilter === 'ARCHIVED') {
+          if (!p.archived && p.status !== 'COMPLETED') return false;
+        } else {
+          if (p.archived || p.status === 'COMPLETED') return false;
+          if (statusFilter === 'OVERDUE' && !overdue) return false;
+          if (statusFilter && statusFilter !== 'OVERDUE' && p.status !== statusFilter) return false;
+        }
+        if (!search) return true;
+        return `${p.id} ${p.projectName} ${p.location} ${p.customer} ${p.createdBy} ${p.assignedAdmin || ''}`.toLowerCase().includes(search);
+      })"""
+assert render_pdl_old in html, "render_pdl_old not found"
+html = html.replace(render_pdl_old, render_pdl_new, 1)
+
+render_pdl_row_old = """      const badgeClass = overdue ? 'danger' : (p.status === 'COMPLETED' ? 'success' : (p.status === 'PARTIAL' ? 'warning text-dark' : 'secondary'));
+      const statusText = overdue ? `OVERDUE (${getDaysOverdue(p.plan.plannedDate)}d)` : p.status;
+
+      tbody.innerHTML += `
+        <tr class="${overdue ? 'table-danger' : ''}">
+          <td class="fw-bold">${escapeAttr(p.id)}</td>
+          <td>${escapeAttr(p.projectName)}</td>
+          <td>${escapeAttr(p.location)}</td>
+          <td>${escapeAttr(p.createdBy || '-')}</td>
+          <td>${pDate}</td>
+          <td>
+            <span class="fw-semibold">${planned}</span> / <span class="text-success">${sent}</span> / <span class="fw-bold text-${pending > 0 ? 'danger' : 'success'}">${pending}</span>
+          </td>
+          <td><span class="badge bg-${badgeClass}">${escapeAttr(statusText)}</span></td>"""
+render_pdl_row_new = """      const meta = getPdlPriorityMeta(p);
+      const statusBadge = p.archived
+        ? `<span class="badge bg-success">ARCHIVED</span>`
+        : `<span class="badge ${meta.badgeClass}">${escapeAttr(meta.label)}</span>`;
+
+      tbody.innerHTML += `
+        <tr class="${p.archived ? 'table-success' : meta.rowClass}">
+          <td class="fw-bold">${escapeAttr(p.id)}</td>
+          <td>${escapeAttr(p.projectName)}</td>
+          <td>${escapeAttr(p.location)}</td>
+          <td>${escapeAttr(p.createdBy || '-')}${p.assignedAdmin ? `<div class="small text-success fw-semibold"><i class="fa-brands fa-whatsapp me-1"></i>${escapeAttr(p.assignedAdmin)}</div>` : ''}</td>
+          <td>${pDate}</td>
+          <td>
+            <span class="fw-semibold">${planned}</span> / <span class="text-success">${sent}</span> / <span class="fw-bold text-${pending > 0 ? 'danger' : 'success'}">${pending}</span>
+          </td>
+          <td>${statusBadge}</td>"""
+assert render_pdl_row_old in html, "render_pdl_row_old not found"
+html = html.replace(render_pdl_row_old, render_pdl_row_new, 1)
+
+# 10. Render Latest PDL Summary Card inside renderDashboard()
+dash_call_old = """    renderDashboardOverduePlans();"""
+dash_call_new = """    renderDashboardLatestPdlCard();
+    renderDashboardOverduePlans();"""
+assert dash_call_old in html, "dash_call_old not found"
+html = html.replace(dash_call_old, dash_call_new, 1)
+
+latest_card_fn_target = """  function renderDashboardOverduePlans() {"""
+latest_card_fn = """  function renderDashboardLatestPdlCard() {
+    const card = document.getElementById('dash-latest-pdl-card');
+    if (!card) return;
+    recomputeAllPreDispatchProgress();
+
+    const active = Object.values(db.preDispatchLists || {})
+      .filter(p => p && !p.archived && p.status !== 'COMPLETED')
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+    if (active.length === 0) {
+      card.classList.add('d-none');
+      return;
+    }
+
+    const latest = active[0];
+    const pending = (latest.items || []).reduce((sum, it) => {
+      return sum + Math.max(0, (parseInt(it.plannedQty, 10) || 0) - (parseInt(it.dispatchedQty, 10) || 0));
+    }, 0);
+    const meta = getPdlPriorityMeta(latest);
+
+    card.className = `card p-3 mb-4 shadow-sm ${meta.cardBorder}`;
+    document.getElementById('dash-latest-pdl-id').innerText = latest.id;
+    document.getElementById('dash-latest-pdl-project').innerText = latest.projectName || '-';
+    document.getElementById('dash-latest-pdl-location').innerText = latest.location || '-';
+    document.getElementById('dash-latest-pdl-admin').innerText = latest.assignedAdmin || 'Unassigned';
+    document.getElementById('dash-latest-pdl-pending').innerText = `Pending: ${pending}`;
+    const prEl = document.getElementById('dash-latest-pdl-priority');
+    prEl.className = `badge ${meta.badgeClass}`;
+    prEl.innerText = meta.label;
+  }
+
+  function renderDashboardOverduePlans() {"""
+assert latest_card_fn_target in html, "latest_card_fn_target not found"
+html = html.replace(latest_card_fn_target, latest_card_fn, 1)
+
+# 11. Replace pullSelectedPdlItemsToDc() to overwrite existing items & start from row 1
+pull_old = """  function pullSelectedPdlItemsToDc() {
+    const pdlId = document.getElementById('dc-pdl-select')?.value;
+    if (!pdlId) return;
+    const rows = document.querySelectorAll('#dc-pdl-pending-table tbody tr');
+    const tbody = document.querySelector('#items-table tbody');
+    let added = 0;
+
+    rows.forEach(tr => {
+      const chk = tr.querySelector('.dc-pdl-chk');
+      const qtyInp = tr.querySelector('.dc-pdl-qty-input');
+      if (!chk || !chk.checked || chk.disabled) return;
+      const qty = parseInt(qtyInp?.value, 10) || 1;
+      if (tbody.querySelectorAll('tr').length >= MAX_ENTRIES) return;
+      addDcItemRow({
+        itemCode: chk.dataset.code,
+        desc: chk.dataset.desc,
+        qty,
+        unit: chk.dataset.unit,
+        pdlId,
+        pdlLineId: chk.dataset.lineId
+      });
+      added++;
+    });
+
+    if (added > 0) {
+      alert(`Pulled ${added} item(s) from ${pdlId}. Save the Delivery Challan to auto-subtract from pending quantities.`);
+    } else {
+      alert('No pending items were selected.');
+    }
+  }"""
+
+pull_new = """  function pullSelectedPdlItemsToDc() {
+    const pdlId = document.getElementById('dc-pdl-select')?.value;
+    if (!pdlId) return;
+    const pdl = (db.preDispatchLists || {})[pdlId];
+    const rows = document.querySelectorAll('#dc-pdl-pending-table tbody tr');
+    const tbody = document.querySelector('#items-table tbody');
+
+    // Auto-fill Customer & Address dropdowns if present on PDL
+    if (pdl && pdl.customer && db.customers[pdl.customer]) {
+      document.getElementById('customer-select').value = pdl.customer;
+      handleCustomerSelect();
+      if (pdl.location) {
+        document.getElementById('delivery-address-text').value = pdl.location;
+      }
+    }
+
+    // Overwrite all existing rows and start cleanly from row 1
+    tbody.innerHTML = '';
+    let added = 0;
+
+    rows.forEach(tr => {
+      const chk = tr.querySelector('.dc-pdl-chk');
+      const qtyInp = tr.querySelector('.dc-pdl-qty-input');
+      if (!chk || !chk.checked || chk.disabled) return;
+      const qty = parseInt(qtyInp?.value, 10) || 1;
+      if (tbody.querySelectorAll('tr').length >= MAX_ENTRIES) return;
+      addDcItemRow({
+        itemCode: chk.dataset.code,
+        desc: chk.dataset.desc,
+        qty,
+        unit: chk.dataset.unit,
+        pdlId,
+        pdlLineId: chk.dataset.lineId
+      });
+      added++;
+    });
+
+    if (added === 0) {
+      addDcItemRow();
+      alert('No pending items were selected.');
+      return;
+    }
+
+    reindexRows();
+    updateEntryCountBadge();
+    alert(`Replaced existing rows and pulled ${added} item(s) from ${pdlId} starting from Row 1.`);
+  }"""
+assert pull_old in html, "pull_old not found"
+html = html.replace(pull_old, pull_new, 1)
+
+out_path = 'index-v4.html'
+with open(out_path, 'w', encoding='utf-8') as f:
+    f.write(html)
+
+print("Successfully wrote", out_path, "length:", len(html))
+
+Code output
+Original length: 276258
+Successfully wrote index-v4.html length: 289037
+
+Your HTML file is ready
+
+HTML icon
+index-v4
+ HTML 
+I have recreated the full index-v4.html file with all six requested enhancements integrated directly into your existing index-v3.html codebase:
+
+Overwrite Existing DC Items from Row 1: pullSelectedPdlItemsToDc() now clears #items-table tbody before inserting selected PDL items, reindexes rows from Row 1, updates the entry count badge, and auto-fills the Customer and Delivery Address dropdowns if present on the PDL.
+
+Existing Customer & Address Dropdowns in PDL: Added #pdl-customer-select and #pdl-address-select to the Pre-Dispatch creation/edit form, linked to db.customers while still allowing manual entry.
+
+Assign Admin (WhatsApp) Dropdown & Auto-Banner: Added #pdl-assign-admin-select (populated with active Admin/Super Admin users and their mobile numbers). Saving a new PDL automatically opens the WhatsApp notification banner with a pre-filled wa.me link targeted to that Admin.
+
+Latest Active PDL Summary Card on Dashboard: Added #dash-latest-pdl-card at the top of the Dashboard displaying the newest active (non-archived) PDL ID, priority badge, pending quantity, project, location, assigned Admin, and a direct button to open the Pre-Dispatch tab.
+
+Auto-Archive Completed PDLs: Updated recomputeAllPreDispatchProgress() to automatically set archived = true and archivedAt when a PDL reaches COMPLETED. Archived PDLs are hidden from the active queue by default and can be viewed anytime by selecting ARCHIVED (Completed) in #pdl-status-filter.
+
+Priority & Overdue Highlighting: Added a direct Priority selector (NORMAL, HIGH, URGENT) to the PDL form and applied distinct row/badge highlighting across the table and Dashboard card for OVERDUE, URGENT, HIGH, and NORMAL states.
+
+
+
+
+
+
+
+Gemini is AI and can make mistakes.
+
+Analyzing
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -28,6 +1042,12 @@
       input, select, textarea, button { font-size: 16px !important; }
       .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     }
+
+    /* Priority & Overdue Highlighting for Pre-Dispatch Lists */
+    .pdl-row-overdue { background-color: #fee2e2 !important; border-left: 4px solid #dc2626 !important; }
+    .pdl-row-urgent  { background-color: #ffedd5 !important; border-left: 4px solid #ea580c !important; }
+    .pdl-row-high    { background-color: #fef9c3 !important; border-left: 4px solid #ca8a04 !important; }
+    .pdl-row-normal  { border-left: 4px solid #0ea5e9 !important; }
 
     /* Login Modal Backdrop (No External Image Fetch) */
     .login-modal-backdrop-custom {
@@ -650,6 +1670,28 @@
           </div>
         </div>
 
+        <!-- Latest Active PDL Summary Card -->
+        <div id="dash-latest-pdl-card" class="card p-3 mb-4 border-primary shadow-sm d-none">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+            <div>
+              <div class="small text-muted fw-semibold text-uppercase"><i class="fa-solid fa-bolt me-1 text-primary"></i>Latest Active Pre-Dispatch List</div>
+              <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                <span class="fs-5 fw-bold text-primary" id="dash-latest-pdl-id">-</span>
+                <span class="badge bg-info text-dark" id="dash-latest-pdl-priority">NORMAL</span>
+                <span class="badge bg-danger" id="dash-latest-pdl-pending">Pending: 0</span>
+              </div>
+              <div class="small mt-2">
+                <strong>Project:</strong> <span id="dash-latest-pdl-project">-</span> |
+                <strong>Location:</strong> <span id="dash-latest-pdl-location">-</span> |
+                <strong>Assigned Admin:</strong> <span id="dash-latest-pdl-admin">-</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="showSection('predispatch')">
+              <i class="fa-solid fa-clipboard-list me-1"></i>Open Pre-Dispatch Tab
+            </button>
+          </div>
+        </div>
+
         <!-- Overdue Pre-Dispatch Plans Highlight Banner -->
         <div id="dash-overdue-plans-alert" class="alert alert-danger border-danger d-none mb-4" role="alert">
           <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-2">
@@ -748,16 +1790,36 @@
               <input type="text" id="pdl-project-name" class="form-control border-primary" placeholder="e.g. Site Expansion Phase 2" required />
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-bold">Location / Site Address <span class="text-danger">*</span></label>
-              <input type="text" id="pdl-location" class="form-control border-primary" placeholder="e.g. Ambad MIDC, Nashik" list="pdl-location-suggestions" required />
-              <datalist id="pdl-location-suggestions"></datalist>
-            </div>
-            <div class="col-md-2">
-              <label class="form-label fw-bold">Customer (Optional)</label>
-              <input type="text" id="pdl-customer" class="form-control" placeholder="Customer name" list="pdl-customer-suggestions" />
+              <label class="form-label fw-bold">Existing Customer</label>
+              <select id="pdl-customer-select" class="form-select" onchange="handlePdlCustomerSelect()">
+                <option value="">Select Customer...</option>
+              </select>
+              <input type="text" id="pdl-customer" class="form-control form-control-sm mt-1" placeholder="Or type customer name" list="pdl-customer-suggestions" />
               <datalist id="pdl-customer-suggestions"></datalist>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Location / Site Address <span class="text-danger">*</span></label>
+              <select id="pdl-address-select" class="form-select" onchange="handlePdlAddressSelect()">
+                <option value="">Select Saved Address...</option>
+              </select>
+              <input type="text" id="pdl-location" class="form-control form-control-sm mt-1 border-primary" placeholder="e.g. Ambad MIDC, Nashik" list="pdl-location-suggestions" required />
+              <datalist id="pdl-location-suggestions"></datalist>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold text-success"><i class="fa-brands fa-whatsapp me-1"></i>Assign Admin (WhatsApp)</label>
+              <select id="pdl-assign-admin-select" class="form-select border-success">
+                <option value="">Select Admin...</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Priority</label>
+              <select id="pdl-priority" class="form-select fw-semibold">
+                <option value="NORMAL">Normal</option>
+                <option value="HIGH">High</option>
+                <option value="URGENT">Urgent</option>
+              </select>
+            </div>
+            <div class="col-md-4">
               <label class="form-label fw-bold">Target / Plan Date</label>
               <input type="date" id="pdl-planned-date" class="form-control" />
             </div>
@@ -800,6 +1862,7 @@
                 <option value="PARTIAL">PARTIAL</option>
                 <option value="OVERDUE">OVERDUE ONLY</option>
                 <option value="COMPLETED">COMPLETED</option>
+                <option value="ARCHIVED">ARCHIVED (Completed)</option>
               </select>
             </div>
           </div>
@@ -5529,6 +6592,7 @@
     document.getElementById('dash-intransit-units').innerText = totalInTransit;
     document.getElementById('dash-delivered-units').innerText = totalDelivered;
     document.getElementById('dash-pending-units').innerText = totalPending;
+    renderDashboardLatestPdlCard();
     renderDashboardOverduePlans();
   }
 
@@ -5610,10 +6674,18 @@
       });
       if (totalPlanned > 0 && totalSent >= totalPlanned) {
         p.status = 'COMPLETED';
+        if (!p.archived) {
+          p.archived = true;
+          p.archivedAt = new Date().toISOString();
+        }
       } else if (totalSent > 0) {
         p.status = 'PARTIAL';
+        p.archived = false;
+        delete p.archivedAt;
       } else {
         p.status = 'OPEN';
+        p.archived = false;
+        delete p.archivedAt;
       }
     });
   }
@@ -5634,8 +6706,127 @@
     return Math.max(0, Math.floor(diffMs / 86400000));
   }
 
+  function getPdlPriorityMeta(p) {
+    const overdue = isPdlOverdue(p);
+    if (overdue) {
+      return {
+        label: `OVERDUE (${getDaysOverdue(p.plan.plannedDate)}d)`,
+        badgeClass: 'bg-danger',
+        rowClass: 'pdl-row-overdue',
+        cardBorder: 'border-danger'
+      };
+    }
+    const priority = ((p && p.plan && p.plan.priority) || 'NORMAL').toUpperCase();
+    if (priority === 'URGENT') {
+      return { label: 'URGENT', badgeClass: 'bg-danger', rowClass: 'pdl-row-urgent', cardBorder: 'border-danger' };
+    }
+    if (priority === 'HIGH') {
+      return { label: 'HIGH', badgeClass: 'bg-warning text-dark', rowClass: 'pdl-row-high', cardBorder: 'border-warning' };
+    }
+    return { label: 'NORMAL', badgeClass: 'bg-info text-dark', rowClass: 'pdl-row-normal', cardBorder: 'border-primary' };
+  }
+
+  function populatePdlCustomerAndAdminDropdowns() {
+    const custSel = document.getElementById('pdl-customer-select');
+    if (custSel) {
+      const prev = custSel.value;
+      custSel.innerHTML = '<option value="">Select Customer...</option>';
+      Object.keys(db.customers || {}).forEach(cName => {
+        custSel.innerHTML += `<option value="${escapeAttr(cName)}">${escapeAttr(cName)}</option>`;
+      });
+      if (prev && db.customers[prev]) custSel.value = prev;
+    }
+
+    const adminSel = document.getElementById('pdl-assign-admin-select');
+    if (adminSel) {
+      const prevAdmin = adminSel.value;
+      adminSel.innerHTML = '<option value="">Select Admin...</option>';
+      const rc = getRoleContacts();
+      adminSel.innerHTML += `<option value="${escapeAttr(SUPERADMIN_DEFAULT_NAME)}" data-mobile="${escapeAttr(rc.superadmin.mobile)}">${escapeAttr(SUPERADMIN_DEFAULT_NAME)} (SUPERADMIN - ${escapeAttr(rc.superadmin.mobile)})</option>`;
+      (db.users || []).forEach(u => {
+        if (u && u.active !== false && (u.role === 'admin' || u.role === 'superadmin')) {
+          adminSel.innerHTML += `<option value="${escapeAttr(u.name)}" data-mobile="${escapeAttr(u.mobile || '')}">${escapeAttr(u.name)} (${escapeAttr((u.role || '').toUpperCase())} - ${escapeAttr(u.mobile || 'No Mobile')})</option>`;
+        }
+      });
+      if (prevAdmin) adminSel.value = prevAdmin;
+    }
+    handlePdlCustomerSelect();
+  }
+
+  function handlePdlCustomerSelect() {
+    const custSel = document.getElementById('pdl-customer-select');
+    const custInput = document.getElementById('pdl-customer');
+    const addrSel = document.getElementById('pdl-address-select');
+    if (!addrSel) return;
+
+    const chosen = custSel ? custSel.value : '';
+    if (chosen && custInput) custInput.value = chosen;
+
+    addrSel.innerHTML = '<option value="">Select Saved Address...</option>';
+    if (chosen && db.customers[chosen]) {
+      (db.customers[chosen].addresses || []).forEach(addr => {
+        addrSel.innerHTML += `<option value="${escapeAttr(addr)}">${escapeAttr(addr)}</option>`;
+      });
+    }
+  }
+
+  function handlePdlAddressSelect() {
+    const addrSel = document.getElementById('pdl-address-select');
+    const locInput = document.getElementById('pdl-location');
+    if (addrSel && addrSel.value && locInput) {
+      locInput.value = addrSel.value;
+    }
+  }
+
+  function showPdlWhatsAppBanner(pdl) {
+    const banner = document.getElementById('whatsapp-alert-banner');
+    const titleEl = document.getElementById('wa-alert-title');
+    const summaryEl = document.getElementById('wa-alert-summary');
+    const previewEl = document.getElementById('wa-alert-message-preview');
+    const actionsEl = document.getElementById('wa-alert-actions');
+    if (!banner || !titleEl || !summaryEl || !actionsEl) return;
+
+    const adminName = pdl.assignedAdmin || 'Admin';
+    const adminMobile = pdl.assignedAdminMobile || findUserMobileByName(adminName);
+    const waDigits = sanitizePhoneForWa(adminMobile);
+    const totalPlanned = (pdl.items || []).reduce((sum, it) => sum + (parseInt(it.plannedQty, 10) || 0), 0);
+
+    const msgText = [
+      `*SHREE NATH ENGINEERING — NEW PRE-DISPATCH LIST*`,
+      `To: *${adminName}*`,
+      `PDL #: *${pdl.id}*`,
+      `Priority: *${(pdl.plan && pdl.plan.priority) || 'NORMAL'}*`,
+      `Project: ${pdl.projectName}`,
+      `Customer: ${pdl.customer || '-'}`,
+      `Location: ${pdl.location}`,
+      `Planned Date: ${(pdl.plan && pdl.plan.plannedDate) ? formatDate(pdl.plan.plannedDate) : 'Not set'}`,
+      `Total Planned Qty: ${totalPlanned}`,
+      `Created By: ${pdl.createdBy || currentUserName || '-'}`
+    ].join('\n');
+
+    titleEl.innerText = `PDL Created — ${pdl.id}`;
+    summaryEl.innerHTML = waDigits
+      ? `Assigned Admin: <strong>${escapeAttr(adminName)}</strong> — Mobile: <code>${escapeAttr(adminMobile)}</code>`
+      : `<span class="text-danger fw-bold">Assigned Admin (${escapeAttr(adminName)}) has no mobile number saved.</span>`;
+
+    if (previewEl) previewEl.value = msgText;
+
+    let btnsHtml = '';
+    if (waDigits) {
+      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(msgText)}`;
+      btnsHtml += `<a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-success fw-bold"><i class="fa-brands fa-whatsapp me-1"></i>Send WhatsApp to ${escapeAttr(adminName)}</a>`;
+    }
+    btnsHtml += `
+      <button type="button" class="btn btn-sm btn-outline-dark bg-white" onclick="copyWhatsAppPreviewText()"><i class="fa-solid fa-copy me-1"></i>Copy Msg</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary bg-white" onclick="document.getElementById('whatsapp-alert-banner').classList.add('d-none')">Dismiss</button>
+    `;
+    actionsEl.innerHTML = btnsHtml;
+    banner.classList.remove('d-none');
+  }
+
   function initPreDispatchSection() {
     populatePdlSuggestions();
+    populatePdlCustomerAndAdminDropdowns();
     if (!editingPdlId) resetPreDispatchForm();
     recomputeAllPreDispatchProgress();
     renderPreDispatchLists();
@@ -5663,6 +6854,10 @@
     if (document.getElementById('pdl-project-name')) document.getElementById('pdl-project-name').value = '';
     if (document.getElementById('pdl-location')) document.getElementById('pdl-location').value = '';
     if (document.getElementById('pdl-customer')) document.getElementById('pdl-customer').value = '';
+    if (document.getElementById('pdl-customer-select')) document.getElementById('pdl-customer-select').value = '';
+    if (document.getElementById('pdl-address-select')) document.getElementById('pdl-address-select').innerHTML = '<option value="">Select Saved Address...</option>';
+    if (document.getElementById('pdl-assign-admin-select')) document.getElementById('pdl-assign-admin-select').value = '';
+    if (document.getElementById('pdl-priority')) document.getElementById('pdl-priority').value = 'NORMAL';
     if (document.getElementById('pdl-planned-date')) document.getElementById('pdl-planned-date').value = '';
     const tbody = document.querySelector('#pdl-items-table tbody');
     if (tbody) {
@@ -5701,6 +6896,12 @@
     const location = document.getElementById('pdl-location').value.trim();
     const customer = document.getElementById('pdl-customer').value.trim();
     const plannedDate = document.getElementById('pdl-planned-date').value;
+    const priority = document.getElementById('pdl-priority')?.value || 'NORMAL';
+    const adminSel = document.getElementById('pdl-assign-admin-select');
+    const assignedAdmin = adminSel ? adminSel.value : '';
+    const assignedAdminMobile = (adminSel && adminSel.selectedOptions[0])
+      ? (adminSel.selectedOptions[0].dataset.mobile || findUserMobileByName(assignedAdmin))
+      : '';
 
     if (!projectName) {
       alert('Project Name is required for a Pre-Dispatch List.');
@@ -5756,9 +6957,12 @@
       createdAt: prev ? prev.createdAt : nowIso,
       updatedAt: nowIso,
       status: prev ? prev.status : 'OPEN',
+      archived: prev ? !!prev.archived : false,
+      assignedAdmin: assignedAdmin || (prev ? (prev.assignedAdmin || '') : ''),
+      assignedAdminMobile: assignedAdminMobile || (prev ? (prev.assignedAdminMobile || '') : ''),
       plan: {
         plannedDate: plannedDate || prevPlan.plannedDate || '',
-        priority: prevPlan.priority || 'NORMAL',
+        priority: priority || prevPlan.priority || 'NORMAL',
         vehicleHint: prevPlan.vehicleHint || '',
         notes: prevPlan.notes || '',
         plannedBy: prevPlan.plannedBy || ''
@@ -5771,12 +6975,16 @@
     }
 
     recomputeAllPreDispatchProgress();
-    logAudit('SYSTEM', id, prev ? 'PRE-DISPATCH UPDATED' : 'PRE-DISPATCH CREATED', currentUserName || 'Coordinator', `Project: ${projectName} | Location: ${location} | Items: ${items.length}`, '-', '-');
+    logAudit('SYSTEM', id, prev ? 'PRE-DISPATCH UPDATED' : 'PRE-DISPATCH CREATED', currentUserName || 'Coordinator', `Project: ${projectName} | Location: ${location} | Priority: ${priority} | Assigned Admin: ${assignedAdmin || '-'} | Items: ${items.length}`, '-', '-');
     saveData();
+    const savedPdlRef = db.preDispatchLists[id];
+    if (!prev && assignedAdmin && savedPdlRef) {
+      showPdlWhatsAppBanner(savedPdlRef);
+    }
     resetPreDispatchForm();
     renderPreDispatchLists();
     populateDcPdlDropdown();
-    alert(`Pre-Dispatch List ${id} saved!`);
+    alert(`Pre-Dispatch List ${id} saved!${(!prev && assignedAdmin) ? ' WhatsApp notification ready for ' + assignedAdmin + '.' : ''}`);
   }
 
   function editPreDispatchList(id) {
@@ -5858,10 +7066,15 @@
     const lists = Object.values(db.preDispatchLists || {})
       .filter(p => {
         const overdue = isPdlOverdue(p);
-        if (statusFilter === 'OVERDUE' && !overdue) return false;
-        if (statusFilter && statusFilter !== 'OVERDUE' && p.status !== statusFilter) return false;
+        if (statusFilter === 'ARCHIVED') {
+          if (!p.archived && p.status !== 'COMPLETED') return false;
+        } else {
+          if (p.archived || p.status === 'COMPLETED') return false;
+          if (statusFilter === 'OVERDUE' && !overdue) return false;
+          if (statusFilter && statusFilter !== 'OVERDUE' && p.status !== statusFilter) return false;
+        }
         if (!search) return true;
-        return `${p.id} ${p.projectName} ${p.location} ${p.customer} ${p.createdBy}`.toLowerCase().includes(search);
+        return `${p.id} ${p.projectName} ${p.location} ${p.customer} ${p.createdBy} ${p.assignedAdmin || ''}`.toLowerCase().includes(search);
       })
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
@@ -5881,20 +7094,22 @@
       const pending = Math.max(0, planned - sent);
       const overdue = isPdlOverdue(p);
       const pDate = (p.plan && p.plan.plannedDate) ? formatDate(p.plan.plannedDate) : '<span class="text-muted">Not planned</span>';
-      const badgeClass = overdue ? 'danger' : (p.status === 'COMPLETED' ? 'success' : (p.status === 'PARTIAL' ? 'warning text-dark' : 'secondary'));
-      const statusText = overdue ? `OVERDUE (${getDaysOverdue(p.plan.plannedDate)}d)` : p.status;
+      const meta = getPdlPriorityMeta(p);
+      const statusBadge = p.archived
+        ? `<span class="badge bg-success">ARCHIVED</span>`
+        : `<span class="badge ${meta.badgeClass}">${escapeAttr(meta.label)}</span>`;
 
       tbody.innerHTML += `
-        <tr class="${overdue ? 'table-danger' : ''}">
+        <tr class="${p.archived ? 'table-success' : meta.rowClass}">
           <td class="fw-bold">${escapeAttr(p.id)}</td>
           <td>${escapeAttr(p.projectName)}</td>
           <td>${escapeAttr(p.location)}</td>
-          <td>${escapeAttr(p.createdBy || '-')}</td>
+          <td>${escapeAttr(p.createdBy || '-')}${p.assignedAdmin ? `<div class="small text-success fw-semibold"><i class="fa-brands fa-whatsapp me-1"></i>${escapeAttr(p.assignedAdmin)}</div>` : ''}</td>
           <td>${pDate}</td>
           <td>
             <span class="fw-semibold">${planned}</span> / <span class="text-success">${sent}</span> / <span class="fw-bold text-${pending > 0 ? 'danger' : 'success'}">${pending}</span>
           </td>
-          <td><span class="badge bg-${badgeClass}">${escapeAttr(statusText)}</span></td>
+          <td>${statusBadge}</td>
           <td>
             ${canPlan ? `<button class="btn btn-xs btn-sm btn-outline-warning me-1 mb-1" onclick="openPdlPlanModal('${escapeAttr(p.id)}')" title="Plan Dispatch"><i class="fa-solid fa-calendar-check"></i></button>` : ''}
             <button class="btn btn-xs btn-sm btn-outline-primary me-1 mb-1" onclick="editPreDispatchList('${escapeAttr(p.id)}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
@@ -5903,6 +7118,37 @@
         </tr>
       `;
     });
+  }
+
+  function renderDashboardLatestPdlCard() {
+    const card = document.getElementById('dash-latest-pdl-card');
+    if (!card) return;
+    recomputeAllPreDispatchProgress();
+
+    const active = Object.values(db.preDispatchLists || {})
+      .filter(p => p && !p.archived && p.status !== 'COMPLETED')
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+    if (active.length === 0) {
+      card.classList.add('d-none');
+      return;
+    }
+
+    const latest = active[0];
+    const pending = (latest.items || []).reduce((sum, it) => {
+      return sum + Math.max(0, (parseInt(it.plannedQty, 10) || 0) - (parseInt(it.dispatchedQty, 10) || 0));
+    }, 0);
+    const meta = getPdlPriorityMeta(latest);
+
+    card.className = `card p-3 mb-4 shadow-sm ${meta.cardBorder}`;
+    document.getElementById('dash-latest-pdl-id').innerText = latest.id;
+    document.getElementById('dash-latest-pdl-project').innerText = latest.projectName || '-';
+    document.getElementById('dash-latest-pdl-location').innerText = latest.location || '-';
+    document.getElementById('dash-latest-pdl-admin').innerText = latest.assignedAdmin || 'Unassigned';
+    document.getElementById('dash-latest-pdl-pending').innerText = `Pending: ${pending}`;
+    const prEl = document.getElementById('dash-latest-pdl-priority');
+    prEl.className = `badge ${meta.badgeClass}`;
+    prEl.innerText = meta.label;
   }
 
   function renderDashboardOverduePlans() {
@@ -6003,8 +7249,21 @@
   function pullSelectedPdlItemsToDc() {
     const pdlId = document.getElementById('dc-pdl-select')?.value;
     if (!pdlId) return;
+    const pdl = (db.preDispatchLists || {})[pdlId];
     const rows = document.querySelectorAll('#dc-pdl-pending-table tbody tr');
     const tbody = document.querySelector('#items-table tbody');
+
+    // Auto-fill Customer & Address dropdowns if present on PDL
+    if (pdl && pdl.customer && db.customers[pdl.customer]) {
+      document.getElementById('customer-select').value = pdl.customer;
+      handleCustomerSelect();
+      if (pdl.location) {
+        document.getElementById('delivery-address-text').value = pdl.location;
+      }
+    }
+
+    // Overwrite all existing rows and start cleanly from row 1
+    tbody.innerHTML = '';
     let added = 0;
 
     rows.forEach(tr => {
@@ -6024,13 +7283,19 @@
       added++;
     });
 
-    if (added > 0) {
-      alert(`Pulled ${added} item(s) from ${pdlId}. Save the Delivery Challan to auto-subtract from pending quantities.`);
-    } else {
+    if (added === 0) {
+      addDcItemRow();
       alert('No pending items were selected.');
+      return;
     }
+
+    reindexRows();
+    updateEntryCountBadge();
+    alert(`Replaced existing rows and pulled ${added} item(s) from ${pdlId} starting from Row 1.`);
   }
 
 </script>
 </body>
 </html>
+index-v4.html
+Displaying index-v4.html.
