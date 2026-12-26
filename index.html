@@ -29,6 +29,12 @@
       .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     }
 
+    /* Priority & Overdue Highlighting for Pre-Dispatch Lists */
+    .pdl-row-overdue { background-color: #fee2e2 !important; border-left: 4px solid #dc2626 !important; }
+    .pdl-row-urgent  { background-color: #ffedd5 !important; border-left: 4px solid #ea580c !important; }
+    .pdl-row-high    { background-color: #fef9c3 !important; border-left: 4px solid #ca8a04 !important; }
+    .pdl-row-normal  { border-left: 4px solid #0ea5e9 !important; }
+
     /* Login Modal Backdrop (No External Image Fetch) */
     .login-modal-backdrop-custom {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
@@ -189,13 +195,6 @@
       height: var(--qr-size, 35mm) !important;
       object-fit: contain;
     }
-
-
-    .pdl-row-overdue { background-color: #fde8e8 !important; border-left: 4px solid #dc3545 !important; }
-    .pdl-row-urgent { background-color: #fff0f0 !important; border-left: 4px solid #b91c1c !important; }
-    .pdl-row-high { background-color: #fff8e6 !important; border-left: 4px solid #f59e0b !important; }
-    .pdl-row-normal { border-left: 4px solid #64748b !important; }
-    .pdl-row-archived { opacity: 0.78; background-color: #f8fafc !important; }
 
     @media print {
       @page { size: A4 portrait; margin: 0; }
@@ -658,24 +657,23 @@
         </div>
 
         <!-- Latest Active PDL Summary Card -->
-        <div id="dash-latest-pdl-card" class="card p-3 mb-4 border-primary bg-white d-none">
+        <div id="dash-latest-pdl-card" class="card p-3 mb-4 border-primary shadow-sm d-none">
           <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
             <div>
-              <div class="small text-uppercase fw-bold text-primary">
-                <i class="fa-solid fa-bolt me-1"></i>Latest Active Pre-Dispatch List (PDL)
-                <span id="dash-latest-pdl-priority-badge" class="badge ms-2"></span>
+              <div class="small text-muted fw-semibold text-uppercase"><i class="fa-solid fa-bolt me-1 text-primary"></i>Latest Active Pre-Dispatch List</div>
+              <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                <span class="fs-5 fw-bold text-primary" id="dash-latest-pdl-id">-</span>
+                <span class="badge bg-info text-dark" id="dash-latest-pdl-priority">NORMAL</span>
+                <span class="badge bg-danger" id="dash-latest-pdl-pending">Pending: 0</span>
               </div>
-              <h5 class="mt-1 mb-1 fw-bold">
-                <span id="dash-latest-pdl-id">-</span> — <span id="dash-latest-pdl-project">-</span>
-              </h5>
-              <div class="small text-muted">
+              <div class="small mt-2">
+                <strong>Project:</strong> <span id="dash-latest-pdl-project">-</span> |
                 <strong>Location:</strong> <span id="dash-latest-pdl-location">-</span> |
-                <strong>Assigned Admin:</strong> <span id="dash-latest-pdl-admin">-</span> |
-                <strong>Pending Qty:</strong> <span class="badge bg-danger" id="dash-latest-pdl-pending">0</span>
+                <strong>Assigned Admin:</strong> <span id="dash-latest-pdl-admin">-</span>
               </div>
             </div>
             <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="showSection('predispatch')">
-              <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Open Pre-Dispatch Tab
+              <i class="fa-solid fa-clipboard-list me-1"></i>Open Pre-Dispatch Tab
             </button>
           </div>
         </div>
@@ -778,40 +776,38 @@
               <input type="text" id="pdl-project-name" class="form-control border-primary" placeholder="e.g. Site Expansion Phase 2" required />
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-bold">Customer (Existing)</label>
-              <select id="pdl-customer-select" class="form-select mb-1" onchange="onPdlCustomerSelectChange()">
-                <option value="">Select Existing Customer...</option>
+              <label class="form-label fw-bold">Existing Customer</label>
+              <select id="pdl-customer-select" class="form-select" onchange="handlePdlCustomerSelect()">
+                <option value="">Select Customer...</option>
               </select>
-              <input type="text" id="pdl-customer" class="form-control form-control-sm" placeholder="Or type customer name" list="pdl-customer-suggestions" />
+              <input type="text" id="pdl-customer" class="form-control form-control-sm mt-1" placeholder="Or type customer name" list="pdl-customer-suggestions" />
               <datalist id="pdl-customer-suggestions"></datalist>
             </div>
             <div class="col-md-4">
               <label class="form-label fw-bold">Location / Site Address <span class="text-danger">*</span></label>
-              <select id="pdl-location-select" class="form-select mb-1" onchange="onPdlLocationSelectChange()">
-                <option value="">Select Existing Site / Challan Address...</option>
+              <select id="pdl-address-select" class="form-select" onchange="handlePdlAddressSelect()">
+                <option value="">Select Saved Address...</option>
               </select>
-              <input type="text" id="pdl-location" class="form-control form-control-sm border-primary" placeholder="e.g. Ambad MIDC, Nashik" list="pdl-location-suggestions" required />
+              <input type="text" id="pdl-location" class="form-control form-control-sm mt-1 border-primary" placeholder="e.g. Ambad MIDC, Nashik" list="pdl-location-suggestions" required />
               <datalist id="pdl-location-suggestions"></datalist>
             </div>
-          </div>
-          <div class="row g-3 mb-3">
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Target / Plan Date</label>
-              <input type="date" id="pdl-planned-date" class="form-control" />
+            <div class="col-md-4">
+              <label class="form-label fw-bold text-success"><i class="fa-brands fa-whatsapp me-1"></i>Assign Admin (WhatsApp)</label>
+              <select id="pdl-assign-admin-select" class="form-select border-success">
+                <option value="">Select Admin...</option>
+              </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-4">
               <label class="form-label fw-bold">Priority</label>
-              <select id="pdl-priority" class="form-select">
+              <select id="pdl-priority" class="form-select fw-semibold">
                 <option value="NORMAL">Normal</option>
                 <option value="HIGH">High</option>
                 <option value="URGENT">Urgent</option>
               </select>
             </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold text-success"><i class="fa-brands fa-whatsapp me-1"></i>Assign Admin (WhatsApp Notification)</label>
-              <select id="pdl-assigned-admin" class="form-select border-success">
-                <option value="">Select Admin / Super Admin...</option>
-              </select>
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Target / Plan Date</label>
+              <input type="date" id="pdl-planned-date" class="form-control" />
             </div>
           </div>
 
@@ -852,7 +848,7 @@
                 <option value="PARTIAL">PARTIAL</option>
                 <option value="OVERDUE">OVERDUE ONLY</option>
                 <option value="COMPLETED">COMPLETED</option>
-                <option value="ARCHIVED">ARCHIVED (AUTO)</option>
+                <option value="ARCHIVED">ARCHIVED (Completed)</option>
               </select>
             </div>
           </div>
@@ -864,8 +860,7 @@
                   <th>PDL #</th>
                   <th>Project</th>
                   <th>Location</th>
-                  <th>Assigned Admin</th>
-                  <th>Priority</th>
+                  <th>Coordinator</th>
                   <th>Planned Date</th>
                   <th>Qty (Planned / Sent / Pending)</th>
                   <th>Status</th>
@@ -1693,43 +1688,7 @@
 </div>
 
 <!-- JavaScript Libraries -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js">
-  function renderDashboardLatestPdlCard() {
-    const card = document.getElementById('dash-latest-pdl-card');
-    if (!card) return;
-    recomputeAllPreDispatchProgress();
-    const activeLists = Object.values(db.preDispatchLists || {})
-      .filter(p => p && !p.archived && p.status !== 'COMPLETED')
-      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-
-    if (activeLists.length === 0) {
-      card.classList.add('d-none');
-      return;
-    }
-
-    const latest = activeLists[0];
-    let pending = 0;
-    (latest.items || []).forEach(it => {
-      pending += Math.max(0, (parseInt(it.plannedQty, 10) || 0) - (parseInt(it.dispatchedQty, 10) || 0));
-    });
-
-    const overdue = isPdlOverdue(latest);
-    const priority = ((latest.plan && latest.plan.priority) || 'NORMAL').toUpperCase();
-    const badge = document.getElementById('dash-latest-pdl-priority-badge');
-    if (badge) {
-      badge.className = 'badge ms-2 ' + (overdue ? 'bg-danger' : (priority === 'URGENT' ? 'bg-danger' : (priority === 'HIGH' ? 'bg-warning text-dark' : 'bg-secondary')));
-      badge.innerText = overdue ? `OVERDUE (${getDaysOverdue(latest.plan.plannedDate)}d)` : priority;
-    }
-
-    document.getElementById('dash-latest-pdl-id').innerText = latest.id;
-    document.getElementById('dash-latest-pdl-project').innerText = latest.projectName || '-';
-    document.getElementById('dash-latest-pdl-location').innerText = latest.location || '-';
-    document.getElementById('dash-latest-pdl-admin').innerText = latest.assignedAdmin || SUPERADMIN_DEFAULT_NAME;
-    document.getElementById('dash-latest-pdl-pending').innerText = pending;
-    card.classList.remove('d-none');
-  }
-
-</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -5708,9 +5667,11 @@
       } else if (totalSent > 0) {
         p.status = 'PARTIAL';
         p.archived = false;
-        p.status = 'PARTIAL';
+        delete p.archivedAt;
       } else {
         p.status = 'OPEN';
+        p.archived = false;
+        delete p.archivedAt;
       }
     });
   }
@@ -5731,120 +5692,159 @@
     return Math.max(0, Math.floor(diffMs / 86400000));
   }
 
+  function getPdlPriorityMeta(p) {
+    const overdue = isPdlOverdue(p);
+    if (overdue) {
+      return {
+        label: `OVERDUE (${getDaysOverdue(p.plan.plannedDate)}d)`,
+        badgeClass: 'bg-danger',
+        rowClass: 'pdl-row-overdue',
+        cardBorder: 'border-danger'
+      };
+    }
+    const priority = ((p && p.plan && p.plan.priority) || 'NORMAL').toUpperCase();
+    if (priority === 'URGENT') {
+      return { label: 'URGENT', badgeClass: 'bg-danger', rowClass: 'pdl-row-urgent', cardBorder: 'border-danger' };
+    }
+    if (priority === 'HIGH') {
+      return { label: 'HIGH', badgeClass: 'bg-warning text-dark', rowClass: 'pdl-row-high', cardBorder: 'border-warning' };
+    }
+    return { label: 'NORMAL', badgeClass: 'bg-info text-dark', rowClass: 'pdl-row-normal', cardBorder: 'border-primary' };
+  }
+
+  function populatePdlCustomerAndAdminDropdowns() {
+    const custSel = document.getElementById('pdl-customer-select');
+    if (custSel) {
+      const prev = custSel.value;
+      custSel.innerHTML = '<option value="">Select Customer...</option>';
+      Object.keys(db.customers || {}).forEach(cName => {
+        custSel.innerHTML += `<option value="${escapeAttr(cName)}">${escapeAttr(cName)}</option>`;
+      });
+      if (prev && db.customers[prev]) custSel.value = prev;
+    }
+
+    const adminSel = document.getElementById('pdl-assign-admin-select');
+    if (adminSel) {
+      const prevAdmin = adminSel.value;
+      adminSel.innerHTML = '<option value="">Select Admin...</option>';
+      const rc = getRoleContacts();
+      adminSel.innerHTML += `<option value="${escapeAttr(SUPERADMIN_DEFAULT_NAME)}" data-mobile="${escapeAttr(rc.superadmin.mobile)}">${escapeAttr(SUPERADMIN_DEFAULT_NAME)} (SUPERADMIN - ${escapeAttr(rc.superadmin.mobile)})</option>`;
+      (db.users || []).forEach(u => {
+        if (u && u.active !== false && (u.role === 'admin' || u.role === 'superadmin')) {
+          adminSel.innerHTML += `<option value="${escapeAttr(u.name)}" data-mobile="${escapeAttr(u.mobile || '')}">${escapeAttr(u.name)} (${escapeAttr((u.role || '').toUpperCase())} - ${escapeAttr(u.mobile || 'No Mobile')})</option>`;
+        }
+      });
+      if (prevAdmin) adminSel.value = prevAdmin;
+    }
+    handlePdlCustomerSelect();
+  }
+
+  function handlePdlCustomerSelect() {
+    const custSel = document.getElementById('pdl-customer-select');
+    const custInput = document.getElementById('pdl-customer');
+    const addrSel = document.getElementById('pdl-address-select');
+    if (!addrSel) return;
+
+    const chosen = custSel ? custSel.value : '';
+    if (chosen && custInput) custInput.value = chosen;
+
+    addrSel.innerHTML = '<option value="">Select Saved Address...</option>';
+    if (chosen && db.customers[chosen]) {
+      (db.customers[chosen].addresses || []).forEach(addr => {
+        addrSel.innerHTML += `<option value="${escapeAttr(addr)}">${escapeAttr(addr)}</option>`;
+      });
+    }
+  }
+
+  function handlePdlAddressSelect() {
+    const addrSel = document.getElementById('pdl-address-select');
+    const locInput = document.getElementById('pdl-location');
+    if (addrSel && addrSel.value && locInput) {
+      locInput.value = addrSel.value;
+    }
+  }
+
+  function showPdlWhatsAppBanner(pdl) {
+    const banner = document.getElementById('whatsapp-alert-banner');
+    const titleEl = document.getElementById('wa-alert-title');
+    const summaryEl = document.getElementById('wa-alert-summary');
+    const previewEl = document.getElementById('wa-alert-message-preview');
+    const actionsEl = document.getElementById('wa-alert-actions');
+    if (!banner || !titleEl || !summaryEl || !actionsEl) return;
+
+    const adminName = pdl.assignedAdmin || 'Admin';
+    const adminMobile = pdl.assignedAdminMobile || findUserMobileByName(adminName);
+    const waDigits = sanitizePhoneForWa(adminMobile);
+    const totalPlanned = (pdl.items || []).reduce((sum, it) => sum + (parseInt(it.plannedQty, 10) || 0), 0);
+
+    const msgText = [
+      `*SHREE NATH ENGINEERING — NEW PRE-DISPATCH LIST*`,
+      `To: *${adminName}*`,
+      `PDL #: *${pdl.id}*`,
+      `Priority: *${(pdl.plan && pdl.plan.priority) || 'NORMAL'}*`,
+      `Project: ${pdl.projectName}`,
+      `Customer: ${pdl.customer || '-'}`,
+      `Location: ${pdl.location}`,
+      `Planned Date: ${(pdl.plan && pdl.plan.plannedDate) ? formatDate(pdl.plan.plannedDate) : 'Not set'}`,
+      `Total Planned Qty: ${totalPlanned}`,
+      `Created By: ${pdl.createdBy || currentUserName || '-'}`
+    ].join('\n');
+
+    titleEl.innerText = `PDL Created — ${pdl.id}`;
+    summaryEl.innerHTML = waDigits
+      ? `Assigned Admin: <strong>${escapeAttr(adminName)}</strong> — Mobile: <code>${escapeAttr(adminMobile)}</code>`
+      : `<span class="text-danger fw-bold">Assigned Admin (${escapeAttr(adminName)}) has no mobile number saved.</span>`;
+
+    if (previewEl) previewEl.value = msgText;
+
+    let btnsHtml = '';
+    if (waDigits) {
+      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(msgText)}`;
+      btnsHtml += `<a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-success fw-bold"><i class="fa-brands fa-whatsapp me-1"></i>Send WhatsApp to ${escapeAttr(adminName)}</a>`;
+    }
+    btnsHtml += `
+      <button type="button" class="btn btn-sm btn-outline-dark bg-white" onclick="copyWhatsAppPreviewText()"><i class="fa-solid fa-copy me-1"></i>Copy Msg</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary bg-white" onclick="document.getElementById('whatsapp-alert-banner').classList.add('d-none')">Dismiss</button>
+    `;
+    actionsEl.innerHTML = btnsHtml;
+    banner.classList.remove('d-none');
+  }
+
   function initPreDispatchSection() {
     populatePdlSuggestions();
+    populatePdlCustomerAndAdminDropdowns();
     if (!editingPdlId) resetPreDispatchForm();
     recomputeAllPreDispatchProgress();
     renderPreDispatchLists();
   }
 
-  function getAllSiteAndChallanAddresses() {
-    const addrs = new Set();
-    Object.values(db.customers || {}).forEach(c => (c.addresses || []).forEach(a => { if (a) addrs.add(a.trim()); }));
-    Object.values(db.challans || {}).forEach(ch => { if (ch && ch.address) addrs.add(ch.address.trim()); });
-    Object.values(db.preDispatchLists || {}).forEach(p => { if (p && p.location) addrs.add(p.location.trim()); });
-    return Array.from(addrs).sort();
-  }
-
-  function populatePdlAdminDropdown(selectedName = '') {
-    const sel = document.getElementById('pdl-assigned-admin');
-    if (!sel) return;
-    const rc = getRoleContacts();
-    const admins = [
-      { name: SUPERADMIN_DEFAULT_NAME, role: 'SUPERADMIN', mobile: rc.superadmin.mobile || SUPERADMIN_DEFAULT_MOBILE }
-    ];
-    (db.users || []).forEach(u => {
-      if (u && u.active !== false && (u.role === 'admin' || u.role === 'superadmin')) {
-        admins.push({ name: u.name, role: (u.role || 'ADMIN').toUpperCase(), mobile: u.mobile || '' });
-      }
-    });
-    const seen = new Set();
-    sel.innerHTML = '<option value="">Select Admin / Super Admin...</option>';
-    admins.forEach(a => {
-      const key = a.name.toLowerCase();
-      if (seen.has(key)) return;
-      seen.add(key);
-      sel.innerHTML += `<option value="${escapeAttr(a.name)}" data-mobile="${escapeAttr(a.mobile)}">${escapeAttr(a.name)} — ${escapeAttr(a.role)} (${escapeAttr(a.mobile || 'No Mobile')})</option>`;
-    });
-    if (selectedName) sel.value = selectedName;
-    else if (sel.options.length > 1) sel.selectedIndex = 1;
-  }
-
   function populatePdlSuggestions() {
     const locList = document.getElementById('pdl-location-suggestions');
     const custList = document.getElementById('pdl-customer-suggestions');
-    const custSel = document.getElementById('pdl-customer-select');
-    const locSel = document.getElementById('pdl-location-select');
-
-    const customers = Object.keys(db.customers || {}).sort();
     if (custList) {
-      custList.innerHTML = customers.map(c => `<option value="${escapeAttr(c)}"></option>`).join('');
+      custList.innerHTML = Object.keys(db.customers || {}).map(c => `<option value="${escapeAttr(c)}"></option>`).join('');
     }
-    if (custSel) {
-      const prev = custSel.value;
-      custSel.innerHTML = '<option value="">Select Existing Customer...</option>' +
-        customers.map(c => `<option value="${escapeAttr(c)}">${escapeAttr(c)}</option>`).join('');
-      if (prev && customers.includes(prev)) custSel.value = prev;
-    }
-
-    const addrs = getAllSiteAndChallanAddresses();
     if (locList) {
-      locList.innerHTML = addrs.map(a => `<option value="${escapeAttr(a)}"></option>`).join('');
-    }
-    if (locSel) {
-      const prevLoc = locSel.value;
-      locSel.innerHTML = '<option value="">Select Existing Site / Challan Address...</option>' +
-        addrs.map(a => `<option value="${escapeAttr(a)}">${escapeAttr(a)}</option>`).join('');
-      if (prevLoc && addrs.includes(prevLoc)) locSel.value = prevLoc;
-    }
-    populatePdlAdminDropdown(document.getElementById('pdl-assigned-admin')?.value || '');
-  }
-
-  function onPdlCustomerSelectChange() {
-    const sel = document.getElementById('pdl-customer-select');
-    const inp = document.getElementById('pdl-customer');
-    const locSel = document.getElementById('pdl-location-select');
-    if (!sel || !inp) return;
-    const custName = sel.value;
-    if (custName) {
-      inp.value = custName;
-      const custObj = (db.customers || {})[custName];
-      const custAddrs = (custObj && Array.isArray(custObj.addresses)) ? custObj.addresses : [];
-      if (locSel) {
-        const allAddrs = getAllSiteAndChallanAddresses();
-        locSel.innerHTML = '<option value="">Select Existing Site / Challan Address...</option>' +
-          allAddrs.map(a => `<option value="${escapeAttr(a)}">${escapeAttr(a)}${custAddrs.includes(a) ? ' (Customer Site)' : ''}</option>`).join('');
-        if (custAddrs.length > 0) {
-          locSel.value = custAddrs[0];
-          onPdlLocationSelectChange();
-        }
-      }
-    }
-  }
-
-  function onPdlLocationSelectChange() {
-    const sel = document.getElementById('pdl-location-select');
-    const inp = document.getElementById('pdl-location');
-    if (sel && inp && sel.value) {
-      inp.value = sel.value;
+      const addrs = new Set();
+      Object.values(db.customers || {}).forEach(c => (c.addresses || []).forEach(a => addrs.add(a)));
+      locList.innerHTML = Array.from(addrs).map(a => `<option value="${escapeAttr(a)}"></option>`).join('');
     }
   }
 
   function resetPreDispatchForm() {
     editingPdlId = null;
-    populatePdlSuggestions();
     const titleEl = document.getElementById('pdl-form-title');
     if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square me-2"></i>Create Pre-Dispatch List';
     const idEl = document.getElementById('pdl-id');
     if (idEl) idEl.value = generateUniquePdlId();
     if (document.getElementById('pdl-project-name')) document.getElementById('pdl-project-name').value = '';
     if (document.getElementById('pdl-location')) document.getElementById('pdl-location').value = '';
-    if (document.getElementById('pdl-location-select')) document.getElementById('pdl-location-select').value = '';
     if (document.getElementById('pdl-customer')) document.getElementById('pdl-customer').value = '';
     if (document.getElementById('pdl-customer-select')) document.getElementById('pdl-customer-select').value = '';
-    if (document.getElementById('pdl-planned-date')) document.getElementById('pdl-planned-date').value = '';
+    if (document.getElementById('pdl-address-select')) document.getElementById('pdl-address-select').innerHTML = '<option value="">Select Saved Address...</option>';
+    if (document.getElementById('pdl-assign-admin-select')) document.getElementById('pdl-assign-admin-select').value = '';
     if (document.getElementById('pdl-priority')) document.getElementById('pdl-priority').value = 'NORMAL';
-    populatePdlAdminDropdown('');
+    if (document.getElementById('pdl-planned-date')) document.getElementById('pdl-planned-date').value = '';
     const tbody = document.querySelector('#pdl-items-table tbody');
     if (tbody) {
       tbody.innerHTML = '';
@@ -5882,8 +5882,12 @@
     const location = document.getElementById('pdl-location').value.trim();
     const customer = document.getElementById('pdl-customer').value.trim();
     const plannedDate = document.getElementById('pdl-planned-date').value;
-    const priority = (document.getElementById('pdl-priority')?.value || 'NORMAL').toUpperCase();
-    const assignedAdmin = (document.getElementById('pdl-assigned-admin')?.value || SUPERADMIN_DEFAULT_NAME).trim();
+    const priority = document.getElementById('pdl-priority')?.value || 'NORMAL';
+    const adminSel = document.getElementById('pdl-assign-admin-select');
+    const assignedAdmin = adminSel ? adminSel.value : '';
+    const assignedAdminMobile = (adminSel && adminSel.selectedOptions[0])
+      ? (adminSel.selectedOptions[0].dataset.mobile || findUserMobileByName(assignedAdmin))
+      : '';
 
     if (!projectName) {
       alert('Project Name is required for a Pre-Dispatch List.');
@@ -5936,11 +5940,12 @@
       location,
       customer,
       createdBy: prev ? prev.createdBy : (currentUserName || 'Coordinator'),
-      assignedAdmin,
       createdAt: prev ? prev.createdAt : nowIso,
       updatedAt: nowIso,
       status: prev ? prev.status : 'OPEN',
-      archived: false,
+      archived: prev ? !!prev.archived : false,
+      assignedAdmin: assignedAdmin || (prev ? (prev.assignedAdmin || '') : ''),
+      assignedAdminMobile: assignedAdminMobile || (prev ? (prev.assignedAdminMobile || '') : ''),
       plan: {
         plannedDate: plannedDate || prevPlan.plannedDate || '',
         priority: priority || prevPlan.priority || 'NORMAL',
@@ -5956,40 +5961,16 @@
     }
 
     recomputeAllPreDispatchProgress();
-    logAudit('SYSTEM', id, prev ? 'PRE-DISPATCH UPDATED' : 'PRE-DISPATCH CREATED', currentUserName || 'Coordinator', `Project: ${projectName} | Location: ${location} | Items: ${items.length}`, '-', '-');
+    logAudit('SYSTEM', id, prev ? 'PRE-DISPATCH UPDATED' : 'PRE-DISPATCH CREATED', currentUserName || 'Coordinator', `Project: ${projectName} | Location: ${location} | Priority: ${priority} | Assigned Admin: ${assignedAdmin || '-'} | Items: ${items.length}`, '-', '-');
     saveData();
-    const savedPdl = db.preDispatchLists[id];
-    const adminMobile = findUserMobileByName(assignedAdmin) || getRoleContacts().superadmin.mobile;
-    const totalPlannedQty = items.reduce((sum, it) => sum + (parseInt(it.plannedQty, 10) || 0), 0);
-    const banner = document.getElementById('whatsapp-alert-banner');
-    if (banner) {
-      const msgText = [
-        `*SHREE NATH ENGINEERING — NEW PRE-DISPATCH LIST*`,
-        `Assigned Admin: *${assignedAdmin}*`,
-        `PDL #: *${id}* | Priority: *${priority}*`,
-        `Project: ${projectName}`,
-        `Customer: ${customer || '-'}`,
-        `Location: ${location}`,
-        `Target Date: ${plannedDate ? formatDate(plannedDate) : 'Not set'}`,
-        `Total Planned Qty: ${totalPlannedQty}`,
-        `Created By: ${currentUserName || 'Coordinator'}`
-      ].join('\n');
-      const waDigits = sanitizePhoneForWa(adminMobile);
-      document.getElementById('wa-alert-title').innerText = `New PDL Assigned to Admin — ${id}`;
-      document.getElementById('wa-alert-summary').innerHTML = `Target: <strong>Assigned Admin (${escapeAttr(assignedAdmin)})</strong> — Mobile: <code>${escapeAttr(adminMobile || '-')}</code>`;
-      document.getElementById('wa-alert-message-preview').value = msgText;
-      document.getElementById('wa-alert-actions').innerHTML = `
-        ${waDigits ? `<a href="https://wa.me/${waDigits}?text=${encodeURIComponent(msgText)}" target="_blank" rel="noopener" class="btn btn-sm btn-success fw-bold"><i class="fa-brands fa-whatsapp me-1"></i>Notify ${escapeAttr(assignedAdmin)}</a>` : ''}
-        <button type="button" class="btn btn-sm btn-outline-dark bg-white" onclick="copyWhatsAppPreviewText()"><i class="fa-solid fa-copy me-1"></i>Copy Msg</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary bg-white" onclick="document.getElementById('whatsapp-alert-banner').classList.add('d-none')">Dismiss</button>
-      `;
-      banner.classList.remove('d-none');
+    const savedPdlRef = db.preDispatchLists[id];
+    if (!prev && assignedAdmin && savedPdlRef) {
+      showPdlWhatsAppBanner(savedPdlRef);
     }
     resetPreDispatchForm();
     renderPreDispatchLists();
     populateDcPdlDropdown();
-    renderDashboardLatestPdlCard();
-    alert(`Pre-Dispatch List ${id} saved & assigned to ${assignedAdmin}! WhatsApp notification banner is ready.`);
+    alert(`Pre-Dispatch List ${id} saved!${(!prev && assignedAdmin) ? ' WhatsApp notification ready for ' + assignedAdmin + '.' : ''}`);
   }
 
   function editPreDispatchList(id) {
@@ -6071,10 +6052,13 @@
     const lists = Object.values(db.preDispatchLists || {})
       .filter(p => {
         const overdue = isPdlOverdue(p);
-        if (statusFilter === 'OVERDUE' && !overdue) return false;
-        if (statusFilter === 'ARCHIVED' && !p.archived) return false;
-        if (!statusFilter && p.archived) return false; // Hide auto-archived completed PDLs from default active queue
-        if (statusFilter && statusFilter !== 'OVERDUE' && statusFilter !== 'ARCHIVED' && p.status !== statusFilter) return false;
+        if (statusFilter === 'ARCHIVED') {
+          if (!p.archived && p.status !== 'COMPLETED') return false;
+        } else {
+          if (p.archived || p.status === 'COMPLETED') return false;
+          if (statusFilter === 'OVERDUE' && !overdue) return false;
+          if (statusFilter && statusFilter !== 'OVERDUE' && p.status !== statusFilter) return false;
+        }
         if (!search) return true;
         return `${p.id} ${p.projectName} ${p.location} ${p.customer} ${p.createdBy} ${p.assignedAdmin || ''}`.toLowerCase().includes(search);
       })
@@ -6082,7 +6066,7 @@
 
     tbody.innerHTML = '';
     if (lists.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">No pre-dispatch lists found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">No pre-dispatch lists found.</td></tr>`;
       return;
     }
 
@@ -6095,31 +6079,23 @@
       });
       const pending = Math.max(0, planned - sent);
       const overdue = isPdlOverdue(p);
-      const priority = ((p.plan && p.plan.priority) || 'NORMAL').toUpperCase();
       const pDate = (p.plan && p.plan.plannedDate) ? formatDate(p.plan.plannedDate) : '<span class="text-muted">Not planned</span>';
-
-      let rowClass = 'pdl-row-normal';
-      if (p.archived) rowClass = 'pdl-row-archived';
-      else if (overdue) rowClass = 'pdl-row-overdue';
-      else if (priority === 'URGENT') rowClass = 'pdl-row-urgent';
-      else if (priority === 'HIGH') rowClass = 'pdl-row-high';
-
-      const prioBadge = priority === 'URGENT' ? 'bg-danger' : (priority === 'HIGH' ? 'bg-warning text-dark' : 'bg-secondary');
-      const badgeClass = overdue ? 'danger' : (p.archived ? 'dark' : (p.status === 'COMPLETED' ? 'success' : (p.status === 'PARTIAL' ? 'warning text-dark' : 'secondary')));
-      const statusText = overdue ? `OVERDUE (${getDaysOverdue(p.plan.plannedDate)}d)` : (p.archived ? 'ARCHIVED' : p.status);
+      const meta = getPdlPriorityMeta(p);
+      const statusBadge = p.archived
+        ? `<span class="badge bg-success">ARCHIVED</span>`
+        : `<span class="badge ${meta.badgeClass}">${escapeAttr(meta.label)}</span>`;
 
       tbody.innerHTML += `
-        <tr class="${rowClass}">
+        <tr class="${p.archived ? 'table-success' : meta.rowClass}">
           <td class="fw-bold">${escapeAttr(p.id)}</td>
           <td>${escapeAttr(p.projectName)}</td>
           <td>${escapeAttr(p.location)}</td>
-          <td><span class="badge bg-info text-dark">${escapeAttr(p.assignedAdmin || SUPERADMIN_DEFAULT_NAME)}</span></td>
-          <td><span class="badge ${prioBadge}">${escapeAttr(priority)}</span></td>
+          <td>${escapeAttr(p.createdBy || '-')}${p.assignedAdmin ? `<div class="small text-success fw-semibold"><i class="fa-brands fa-whatsapp me-1"></i>${escapeAttr(p.assignedAdmin)}</div>` : ''}</td>
           <td>${pDate}</td>
           <td>
             <span class="fw-semibold">${planned}</span> / <span class="text-success">${sent}</span> / <span class="fw-bold text-${pending > 0 ? 'danger' : 'success'}">${pending}</span>
           </td>
-          <td><span class="badge bg-${badgeClass}">${escapeAttr(statusText)}</span></td>
+          <td>${statusBadge}</td>
           <td>
             ${canPlan ? `<button class="btn btn-xs btn-sm btn-outline-warning me-1 mb-1" onclick="openPdlPlanModal('${escapeAttr(p.id)}')" title="Plan Dispatch"><i class="fa-solid fa-calendar-check"></i></button>` : ''}
             <button class="btn btn-xs btn-sm btn-outline-primary me-1 mb-1" onclick="editPreDispatchList('${escapeAttr(p.id)}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
@@ -6128,6 +6104,37 @@
         </tr>
       `;
     });
+  }
+
+  function renderDashboardLatestPdlCard() {
+    const card = document.getElementById('dash-latest-pdl-card');
+    if (!card) return;
+    recomputeAllPreDispatchProgress();
+
+    const active = Object.values(db.preDispatchLists || {})
+      .filter(p => p && !p.archived && p.status !== 'COMPLETED')
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+    if (active.length === 0) {
+      card.classList.add('d-none');
+      return;
+    }
+
+    const latest = active[0];
+    const pending = (latest.items || []).reduce((sum, it) => {
+      return sum + Math.max(0, (parseInt(it.plannedQty, 10) || 0) - (parseInt(it.dispatchedQty, 10) || 0));
+    }, 0);
+    const meta = getPdlPriorityMeta(latest);
+
+    card.className = `card p-3 mb-4 shadow-sm ${meta.cardBorder}`;
+    document.getElementById('dash-latest-pdl-id').innerText = latest.id;
+    document.getElementById('dash-latest-pdl-project').innerText = latest.projectName || '-';
+    document.getElementById('dash-latest-pdl-location').innerText = latest.location || '-';
+    document.getElementById('dash-latest-pdl-admin').innerText = latest.assignedAdmin || 'Unassigned';
+    document.getElementById('dash-latest-pdl-pending').innerText = `Pending: ${pending}`;
+    const prEl = document.getElementById('dash-latest-pdl-priority');
+    prEl.className = `badge ${meta.badgeClass}`;
+    prEl.innerText = meta.label;
   }
 
   function renderDashboardOverduePlans() {
@@ -6228,17 +6235,30 @@
   function pullSelectedPdlItemsToDc() {
     const pdlId = document.getElementById('dc-pdl-select')?.value;
     if (!pdlId) return;
+    const pdl = (db.preDispatchLists || {})[pdlId];
     const rows = document.querySelectorAll('#dc-pdl-pending-table tbody tr');
     const tbody = document.querySelector('#items-table tbody');
+
+    // Auto-fill Customer & Address dropdowns if present on PDL
+    if (pdl && pdl.customer && db.customers[pdl.customer]) {
+      document.getElementById('customer-select').value = pdl.customer;
+      handleCustomerSelect();
+      if (pdl.location) {
+        document.getElementById('delivery-address-text').value = pdl.location;
+      }
+    }
+
+    // Overwrite all existing rows and start cleanly from row 1
+    tbody.innerHTML = '';
     let added = 0;
 
-    const selectedItems = [];
     rows.forEach(tr => {
       const chk = tr.querySelector('.dc-pdl-chk');
       const qtyInp = tr.querySelector('.dc-pdl-qty-input');
       if (!chk || !chk.checked || chk.disabled) return;
       const qty = parseInt(qtyInp?.value, 10) || 1;
-      selectedItems.push({
+      if (tbody.querySelectorAll('tr').length >= MAX_ENTRIES) return;
+      addDcItemRow({
         itemCode: chk.dataset.code,
         desc: chk.dataset.desc,
         qty,
@@ -6246,25 +6266,18 @@
         pdlId,
         pdlLineId: chk.dataset.lineId
       });
+      added++;
     });
 
-    if (selectedItems.length === 0) {
+    if (added === 0) {
+      addDcItemRow();
       alert('No pending items were selected.');
       return;
     }
 
-    // Overwrite existing items in DC table and start numbering from 1
-    tbody.innerHTML = '';
-    selectedItems.slice(0, MAX_ENTRIES).forEach(it => {
-      addDcItemRow(it);
-      added++;
-    });
     reindexRows();
     updateEntryCountBadge();
-
-    if (added > 0) {
-      alert(`Overwrote DC items and pulled ${added} item(s) from ${pdlId} (starting from Sr# 1). Save the Delivery Challan to auto-subtract from pending quantities.`);
-    }
+    alert(`Replaced existing rows and pulled ${added} item(s) from ${pdlId} starting from Row 1.`);
   }
 
 </script>
