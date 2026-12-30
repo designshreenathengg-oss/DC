@@ -2282,6 +2282,31 @@
     }
   }
 
+  
+  function clearLocalDbStorage() {
+    try {
+      localStorage.removeItem('DC_FLOW_DB');
+    } catch (e) {
+      console.warn('Could not clear DC_FLOW_DB from localStorage:', e);
+    }
+  }
+
+  async function uploadTempToServer(key, data) {
+    if (!CLOUD_BASE_URL || CLOUD_BASE_URL.includes('PASTE_YOUR_PROJECT_URL_HERE')) return;
+    const url = cloudNodeUrl(`tempUploads/${encodeURIComponent(key)}`);
+    await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sanitizeFirebasePayload({ createdAt: Date.now(), data }))
+    });
+  }
+
+  async function deleteTempFromServer(key) {
+    if (!CLOUD_BASE_URL || CLOUD_BASE_URL.includes('PASTE_YOUR_PROJECT_URL_HERE')) return;
+    const url = cloudNodeUrl(`tempUploads/${encodeURIComponent(key)}`);
+    await fetch(url, { method: 'DELETE' });
+  }
+
   function toggleMobileMenu() {
     document.getElementById('sidebar-wrapper').classList.toggle('show-mobile');
   }
@@ -2995,7 +3020,7 @@
     });
 
     logAudit('SYSTEM', 'ALL', 'DATABASE WIPED', wipedBy, `Full database wiped at ${wipedAtIso}. Stale local caches from earlier timestamps will be ignored.`, '-', '-');
-    localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+    clearLocalDbStorage();
     initAppView();
     await processQueue();
     alert("All database records wiped and synced to Cloud. Other devices with old local caches will automatically clear stale data on sync.");
@@ -3055,7 +3080,7 @@
 
         db = normalizeDbShape(rawDb);
         logAudit('SYSTEM', 'ALL', 'DATABASE RESTORED', currentUserName || SUPERADMIN_DEFAULT_NAME, `Restored database from file "${file.name}".`, '-', '-');
-        localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+        clearLocalDbStorage();
         fileInput.value = '';
         initAppView();
         await forceCloudPushNow();
@@ -3096,17 +3121,14 @@
       if (!res.ok) throw new Error(`HTTP ${res.status} while fetching from Cloud database`);
 
       const remoteRaw = await res.json();
-      const localStored = JSON.parse(localStorage.getItem('DC_FLOW_DB'));
 
       if (remoteRaw && typeof remoteRaw === 'object') {
-        db = mergeDbSnapshots(remoteRaw, localStored || {});
-      } else if (localStored) {
-        db = normalizeDbShape(localStored);
+        db = mergeDbSnapshots(remoteRaw, db || {});
       } else {
-        db = normalizeDbShape(null);
+        db = normalizeDbShape(db);
       }
 
-      localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+      clearLocalDbStorage();
       lastSyncTimestamp = new Date().toISOString();
       updateSyncTimestampUi();
       statusEl.className = 'text-success';
@@ -3123,27 +3145,28 @@
   }
 
   function loadLocalDb() {
-    db = normalizeDbShape(JSON.parse(localStorage.getItem('DC_FLOW_DB')) || null);
+    clearLocalDbStorage();
+    db = normalizeDbShape(db);
     initAppView();
   }
 
   function saveData() {
     db = normalizeDbShape(db);
-    localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+    clearLocalDbStorage();
     renderDashboard();
     renderInfoDirectory();
     renderMistakesReport();
 
     const statusEl = document.getElementById('sync-status');
     statusEl.className = 'text-warning';
-    statusEl.innerText = 'Saved locally (Syncing to Cloud in 2s...)';
+    statusEl.innerText = 'Syncing to Cloud...';
 
     if (syncTimeout) clearTimeout(syncTimeout);
 
     syncTimeout = setTimeout(async () => {
       syncTimeout = null;
       await processQueue();
-    }, 2000);
+    }, 800);
   }
 
   async function forceCloudPushNow() {
@@ -3178,7 +3201,7 @@
           if (remoteLatest && typeof remoteLatest === 'object') {
             payloadSnapshot = mergeDbSnapshots(remoteLatest, payloadSnapshot);
             db = payloadSnapshot;
-            localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+            clearLocalDbStorage();
           }
         }
       } catch (_) {}
@@ -5306,7 +5329,7 @@
       syncTimeout = null;
     }
     db = normalizeDbShape(db);
-    localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+    clearLocalDbStorage();
     populateDashFilters();
     renderDashboard();
     populateSuperAdminStatusSelect();
@@ -6042,7 +6065,7 @@
     loadStickerConfig();
     loadLocalDb();
     logAudit('SYSTEM', 'ALL', 'HTML PAGE ACCESSED', 'Guest / Pre-Login', 'HTML application loaded in browser.', '-', '-');
-    localStorage.setItem('DC_FLOW_DB', JSON.stringify(db));
+    clearLocalDbStorage();
     showLoginModalLocked();
     fetchCloudData(true);
   };
@@ -7187,7 +7210,7 @@
 
 <script>
   // =========================================================================
-  // ATOMIC DC NUMBER RESERVATION & PER-CHALLAN CLOUD SAVE PATCH (v6)
+  // ATOMIC DC NUMBER RESERVATION, SERVER-ONLY STORAGE & PER-CHALLAN CLOUD SAVE (v7)
   // =========================================================================
   const CLOUD_BASE_URL = CLOUD_DB_URL.replace(/\.json(\?.*)?$/, '');
   let isSavingChallan = false;
@@ -7481,6 +7504,7 @@
 
       await saveChallanPerRecord(dcNo, challanObj, qrPatchMap);
       await releaseChallanClaim(dcNo);
+      clearLocalDbStorage();
 
       editingDcNo = null;
       dcFormDirty = false;
