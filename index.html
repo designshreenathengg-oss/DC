@@ -7184,5 +7184,334 @@
   }
 
 </script>
+
+<script>
+  // =========================================================================
+  // ATOMIC DC NUMBER RESERVATION & PER-CHALLAN CLOUD SAVE PATCH (v6)
+  // =========================================================================
+  const CLOUD_BASE_URL = CLOUD_DB_URL.replace(/\.json(\?.*)?$/, '');
+  let isSavingChallan = false;
+  let dcFormDirty = false;
+
+  function cloudNodeUrl(nodePath) {
+    const cleanPath = String(nodePath || '').replace(/^\/+|\/+$/g, '');
+    return `${CLOUD_BASE_URL}/${cleanPath}.json`;
+  }
+
+  // Mark create/edit form dirty so background cloud pulls never overwrite active typing
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.closest('#section-create-challan')) {
+      dcFormDirty = true;
+    }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.closest('#section-create-challan')) {
+      dcFormDirty = true;
+    }
+  });
+
+  const _origInitAppView = initAppView;
+  initAppView = function() {
+    previewPasswordIdentity();
+    updateSyncTimestampUi();
+    syncRoleContactsForm();
+    populateDashFilters();
+    renderDashboard();
+    renderSuperAdminUsersTable();
+    renderInfoDirectory();
+    populateSuperAdminStatusSelect();
+    populateReceiverDropdown();
+    if (typeof populateDcPdlDropdown === 'function') populateDcPdlDropdown();
+    if (typeof renderPreDispatchLists === 'function') renderPreDispatchLists();
+    if (!editingDcNo && !dcFormDirty) {
+      setupNewChallanForm();
+    }
+  };
+
+  const _origResetDcForm = resetDcForm;
+  resetDcForm = function() {
+    dcFormDirty = false;
+    _origResetDcForm();
+  };
+
+  async function fetchLatestChallanKeysFromCloud() {
+    const keys = new Set();
+    if (!CLOUD_BASE_URL || CLOUD_BASE_URL.includes('PASTE_YOUR_PROJECT_URL_HERE')) {
+      return keys;
+    }
+    const [chRes, delRes] = await Promise.all([
+      fetch(`${cloudNodeUrl('challans')}?shallow=true&_t=${Date.now()}`),
+      fetch(`${cloudNodeUrl('deletedChallans')}?shallow=true&_t=${Date.now()}`)
+    ]);
+    if (chRes.ok) {
+      const chData = await chRes.json();
+      if (chData && typeof chData === 'object') Object.keys(chData).forEach(k => keys.add(k.toUpperCase()));
+    }
+    if (delRes.ok) {
+      const delData = await delRes.json();
+      if (delData && typeof delData === 'object') Object.keys(delData).forEach(k => keys.add(k.toUpperCase()));
+    }
+    return keys;
+  }
+
+  async function reserveAtomicChallanNumber(isEdit, currentDcNo) {
+    const reserved = new Set();
+    Object.keys(db.challans || {}).forEach(k => reserved.add(k.toUpperCase()));
+    Object.keys(db.deletedChallans || {}).forEach(k => reserved.add(k.toUpperCase()));
+
+    try {
+      const cloudKeys = await fetchLatestChallanKeysFromCloud();
+      cloudKeys.forEach(k => reserved.add(k));
+    } catch (err) {
+      console.warn('Could not pre-check cloud challan keys:', err);
+    }
+
+    if (isEdit && currentDcNo) {
+      return currentDcNo.trim().toUpperCase();
+    }
+
+    const clientId = `${currentUserName || 'user'}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const candidate = generateUniqueChallanNumber(reserved);
+      reserved.add(candidate);
+
+      if (!CLOUD_BASE_URL || CLOUD_BASE_URL.includes('PASTE_YOUR_PROJECT_URL_HERE')) {
+        return candidate;
+      }
+
+      const lockUrl = cloudNodeUrl(`meta/dcClaims/${candidate}`);
+      const existingRes = await fetch(`${lockUrl}?_t=${Date.now()}`);
+      const existingClaim = existingRes.ok ? await existingRes.json() : null;
+      const now = Date.now();
+      const isFreshClaim = existingClaim && existingClaim.expiresAt && Number(existingClaim.expiresAt) > now && existingClaim.owner !== clientId;
+
+      if (isFreshClaim) {
+        await new Promise(r => setTimeout(r, 120 + attempt * 80));
+        continue;
+      }
+
+      // Claim slot with a 20s TTL, then re-verify ownership (mitigates REST race windows)
+      await fetch(lockUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ owner: clientId, createdAt: now, expiresAt: now + 20000 })
+      });
+
+      await new Promise(r => setTimeout(r, 60));
+      const verifyRes = await fetch(`${lockUrl}?_t=${Date.now()}`);
+      const verifyClaim = verifyRes.ok ? await verifyRes.json() : null;
+      if (verifyClaim && verifyClaim.owner === clientId) {
+        return candidate;
+      }
+    }
+
+    throw new Error('Could not reserve a unique DC number after multiple attempts. Please retry.');
+  }
+
+  async function releaseChallanClaim(dcNo) {
+    if (!dcNo || !CLOUD_BASE_URL || CLOUD_BASE_URL.includes('PASTE_YOUR_PROJECT_URL_HERE')) return;
+    try {
+      await fetch(cloudNodeUrl(`meta/dcClaims/${encodeURIComponent(dcNo)}`), { method: 'DELETE' });
+    } catch (_) {}
+  }
+
+  async function saveChallanPerRecord(dcNo, challanObj, qrEntries) {
+    if (!CLOUD_BASE_URL || CLOUD_BASE_URL.includes('PASTE_YOUR_PROJECT_URL_HERE')) return;
+
+    const cleanChallan = sanitizeFirebasePayload(challanObj);
+    const chRes = await fetch(cloudNodeUrl(`challans/${encodeURIComponent(dcNo)}`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cleanChallan)
+    });
+    if (!chRes.ok) {
+      throw new Error(`Per-challan save failed (HTTP ${chRes.status})`);
+    }
+
+    if (qrEntries && Object.keys(qrEntries).length > 0) {
+      const qrRes = await fetch(cloudNodeUrl('qrcodes'), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sanitizeFirebasePayload(qrEntries))
+      });
+      if (!qrRes.ok) {
+        throw new Error(`QR batch save failed (HTTP ${qrRes.status})`);
+      }
+    }
+  }
+
+  // Override generateDeliveryChallan with atomic reservation + per-challan save
+  generateDeliveryChallan = async function(alsoPrintAndShare = false) {
+    if (isSavingChallan) return;
+
+    const isEdit = !!editingDcNo;
+    let dcNo = document.getElementById('new-dc-no').value.trim();
+
+    if (isEdit && db.challans[dcNo]) {
+      const existingStatus = db.challans[dcNo].status;
+      if ((existingStatus === 'IN TRANSIT' || existingStatus === 'DELIVERED') && currentUserRole !== 'superadmin') {
+        alert(`Challan ${dcNo} is ${existingStatus} and locked for editing. Contact Super Admin.`);
+        return;
+      }
+    }
+
+    const createdByInput = document.getElementById('new-created-by');
+    const createdBy = (currentUserName || createdByInput.value).trim();
+
+    const recCheck = resolveReceiverDetails();
+    if (recCheck.error) {
+      alert(recCheck.error);
+      if (recCheck.focusEl) recCheck.focusEl.focus();
+      return;
+    }
+    const { receiverName, receiverMobile, isManual } = recCheck;
+    if (isManual) saveManualReceiverIfNew(receiverName, receiverMobile);
+
+    const challanType = document.getElementById('new-dc-type').value;
+    const dcDate = document.getElementById('new-dc-date').value;
+    const poNo = document.getElementById('new-po-no').value.trim();
+    const poDate = document.getElementById('new-po-date').value;
+    const projectInput = document.getElementById('new-project-name');
+    const projectName = projectInput.value.trim();
+    const vehicleInput = document.getElementById('new-vehicle-no');
+    const vehicle = vehicleInput.value.trim();
+    const showTotalSelect = document.getElementById('new-show-total');
+    const showTotalVal = showTotalSelect.value;
+    const remarkType = getSelectedGlobalRemarkType();
+
+    if (!createdBy) { alert("DC Creator / User Name is mandatory!"); createdByInput.focus(); return; }
+    if (!challanType) { alert("Please select Type of Challan!"); document.getElementById('new-dc-type').focus(); return; }
+    if (!projectName) { alert("Project Name is mandatory!"); projectInput.focus(); return; }
+    if (!vehicle) { alert("Vehicle No. is mandatory!"); vehicleInput.focus(); return; }
+    if (!showTotalVal) { alert("Please select Show Total / Summary Row (YES or NO)."); showTotalSelect.focus(); return; }
+    if (!remarkType) { alert("Please select Global Type (Remark or Amount)."); return; }
+
+    const showTotal = showTotalVal === 'YES';
+    let customer = document.getElementById('customer-select').value;
+    if (customer === '__NEW__') {
+      if (currentUserRole !== 'superadmin') { alert("Only Super Admin can create new customers."); return; }
+      customer = document.getElementById('new-customer-name').value.trim();
+    }
+    const address = document.getElementById('delivery-address-text').value.trim();
+    if (!customer || !address) { alert("Customer Name and Address required!"); return; }
+
+    const isNewCustomer = !db.customers[customer];
+    const isNewAddress = !isNewCustomer && !(db.customers[customer].addresses || []).includes(address);
+    if ((isNewCustomer || isNewAddress) && currentUserRole !== 'superadmin') {
+      alert("Only Super Admin can add new customers or delivery addresses.");
+      return;
+    }
+
+    const rows = document.querySelectorAll('#items-table tbody tr');
+    if (rows.length === 0) { alert("Add at least one line item!"); return; }
+    if (rows.length > MAX_ENTRIES) { alert(`Maximum of ${MAX_ENTRIES} line entries allowed per challan!`); return; }
+
+    isSavingChallan = true;
+    const statusEl = document.getElementById('sync-status');
+    if (statusEl) {
+      statusEl.className = 'text-info';
+      statusEl.innerText = 'Reserving DC number...';
+    }
+
+    try {
+      dcNo = await reserveAtomicChallanNumber(isEdit, dcNo);
+      document.getElementById('new-dc-no').value = dcNo;
+
+      if (!db.customers[customer]) db.customers[customer] = { addresses: [] };
+      if (!db.customers[customer].addresses.includes(address)) db.customers[customer].addresses.push(address);
+
+      let items = [], qrcodesArr = [], qrPatchMap = {};
+      rows.forEach((row, rowIdx) => {
+        const code = row.querySelector('.item-code').value.trim() || 'ITM';
+        const desc = row.querySelector('.item-desc').value.trim() || 'Item Particular';
+        const qty = parseInt(row.querySelector('.item-qty').value) || 1;
+        const unit = row.querySelector('.item-unit').value.trim() || 'Nos';
+        let rawRemark = row.querySelector('.item-remark').value.trim() || '-';
+        if (remarkType === 'Amount' && rawRemark !== '-' && !rawRemark.startsWith('₹')) {
+          rawRemark = '₹ ' + rawRemark;
+        }
+        items.push({ code, desc, qty, unit, remarkType, remark: rawRemark });
+
+        for (let i = 1; i <= qty; i++) {
+          const baseQR = `${dcNo}-${code}-${i}`;
+          const uniqueQR = qrcodesArr.includes(baseQR) ? `${dcNo}-${code}-R${rowIdx + 1}-${i}` : baseQR;
+          const qrRecord = db.qrcodes[uniqueQR]
+            ? Object.assign({}, db.qrcodes[uniqueQR], { customer, location: address, desc })
+            : { qrCode: uniqueQR, challanNo: dcNo, itemCode: code, desc, customer, location: address, status: 'QR GENERATED' };
+          db.qrcodes[uniqueQR] = qrRecord;
+          qrPatchMap[uniqueQR] = qrRecord;
+          qrcodesArr.push(uniqueQR);
+        }
+      });
+
+      if (db.deletedChallans && db.deletedChallans[dcNo]) delete db.deletedChallans[dcNo];
+
+      const originalCreator = isEdit ? (db.challans[dcNo]?.createdBy || createdBy) : createdBy;
+      const prevReturnedAt = isEdit ? db.challans[dcNo]?.returnedAt : undefined;
+      const linkedPdlId = document.getElementById('dc-pdl-select') ? document.getElementById('dc-pdl-select').value : '';
+      const preDispatchLinks = [];
+      rows.forEach((row) => {
+        const pId = row.dataset.pdlId || linkedPdlId || '';
+        const lineId = row.dataset.pdlLineId || '';
+        const code = row.querySelector('.item-code').value.trim() || 'ITM';
+        const qty = parseInt(row.querySelector('.item-qty').value) || 1;
+        if (pId) preDispatchLinks.push({ listId: pId, lineId, code, qty });
+      });
+
+      const challanObj = {
+        challanNo: dcNo, challanType, createdBy: originalCreator, lastUpdatedBy: createdBy,
+        receiverName, receiverMobile, date: dcDate, poNo, poDate, projectName, customer, address, vehicle,
+        remarkType, showTotal, items, qrcodes: qrcodesArr,
+        preDispatchListId: linkedPdlId || '',
+        preDispatchLinks,
+        status: isEdit ? (db.challans[dcNo]?.status || 'QR GENERATED') : 'QR GENERATED',
+        updatedAt: new Date().toISOString(),
+        ...(prevReturnedAt ? { returnedAt: prevReturnedAt } : {})
+      };
+
+      db.challans[dcNo] = challanObj;
+      recomputeAllPreDispatchProgress();
+
+      logAudit(
+        dcNo, 'ALL', isEdit ? 'CHALLAN EDITED' : 'CHALLAN CREATED', createdBy,
+        `User "${createdBy}" ${isEdit ? 'updated' : 'created'} ${dcNo} (${challanType}) with ${qrcodesArr.length} items. Receiver: ${receiverName} (${receiverMobile}).`,
+        '-', `${receiverName} (${receiverMobile})`
+      );
+
+      await saveChallanPerRecord(dcNo, challanObj, qrPatchMap);
+      await releaseChallanClaim(dcNo);
+
+      editingDcNo = null;
+      dcFormDirty = false;
+      saveData();
+      populateReceiverDropdown(receiverName, receiverMobile);
+
+      showRecipientWhatsAppBanner(
+        isEdit ? 'CHALLAN UPDATED' : 'CHALLAN GENERATED',
+        challanObj, 'Receiver', receiverName, receiverMobile, createdBy,
+        alsoPrintAndShare ? 'DC sheet opened for PDF/Print along with WhatsApp message.' : '',
+        alsoPrintAndShare
+      );
+
+      openPrintChallanTab(dcNo);
+      if (alsoPrintAndShare) {
+        setTimeout(() => triggerDcPrint('ORIGINAL (FOR CONSIGNEE)'), 200);
+      } else {
+        alert(`Delivery Challan ${dcNo} saved atomically! WhatsApp message prepared for Receiver: ${receiverName}.`);
+      }
+    } catch (err) {
+      console.error(err);
+      if (statusEl) {
+        statusEl.className = 'text-danger';
+        statusEl.innerText = `Save failed: ${err.message || 'Retry'}`;
+      }
+      alert(`Unable to save challan: ${err.message || 'Please retry.'}`);
+    } finally {
+      isSavingChallan = false;
+    }
+  };
+</script>
+
 </body>
 </html>
